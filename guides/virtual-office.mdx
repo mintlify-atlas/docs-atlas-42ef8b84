@@ -1,0 +1,376 @@
+---
+title: 'Virtual Office Dashboard'
+description: 'Visualize your AI agents working in real-time'
+icon: 'building'
+---
+
+The Virtual Office is a 2D visual interface that shows your agents working in real time. Watch handoffs between agents, track pipeline progress, and see exactly what's happening in your squad.
+
+## Quick Start
+
+<Steps>
+  <Step title="Generate the Dashboard">
+    In your IDE, run:
+    
+    ```
+    /opensquad dashboard
+    ```
+    
+    This creates a `dashboard/` folder in your squad directory:
+    
+    ```
+    squads/linkedin-ai-posts/dashboard/
+    ├── index.html
+    ├── src/
+    │   ├── main.tsx
+    │   ├── components/
+    │   └── styles/
+    └── package.json
+    ```
+  </Step>
+
+  <Step title="Serve the Dashboard">
+    Open a terminal and run:
+    
+    ```bash
+    npx serve squads/<squad-name>/dashboard
+    ```
+    
+    Example:
+    ```bash
+    npx serve squads/linkedin-ai-posts/dashboard
+    ```
+    
+    You'll see:
+    ```
+    Serving!
+    - Local:    http://localhost:3000
+    - Network:  http://192.168.1.100:3000
+    ```
+  </Step>
+
+  <Step title="Open in Browser">
+    Navigate to:
+    
+    ```
+    http://localhost:3000
+    ```
+    
+    The Virtual Office appears, showing your squad's workspace.
+  </Step>
+</Steps>
+
+## Dashboard Features
+
+### Agent Desks
+
+Each agent has a desk in the office:
+
+```
+┌─────────────┬─────────────┐
+│  🔍         │  ✍️         │
+│  Rachel     │  Will       │
+│  Research   │  Writer     │
+│  [idle]     │  [idle]     │
+└─────────────┴─────────────┘
+│  ✅         │  📤         │
+│  Vera       │  Paula      │
+│  Review     │  Publisher  │
+│  [idle]     │  [idle]     │
+└─────────────┴─────────────┘
+```
+
+### Agent States
+
+Agents display real-time status:
+
+- **Idle** (gray) — Waiting to start
+- **Working** (animated) — Executing their task
+- **Delivering** (moving) — Passing output to next agent
+- **Done** (green checkmark) — Completed their step
+
+### Handoff Animations
+
+When an agent finishes:
+
+1. **Status changes to "delivering"**
+2. **Visual indicator** shows output moving to next agent
+3. **Message bubble** displays one-sentence summary
+4. **Next agent status** changes to "working"
+
+```
+🔍 Rachel Research [delivering]
+    ↓
+    "Research brief with 15 trending topics"
+    ↓
+✍️ Will Writer [working]
+```
+
+### Pipeline Progress
+
+Top bar shows overall progress:
+
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚀 LinkedIn AI Posts
+📋 Step 2/5: Write Draft
+⏱️  Started: 14:30:22
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+## Understanding state.json
+
+The dashboard reads `squads/{name}/state.json` to display real-time updates:
+
+```json
+{
+  "squad": "linkedin-ai-posts",
+  "status": "running",
+  "step": {
+    "current": 2,
+    "total": 5,
+    "label": "write-draft"
+  },
+  "agents": [
+    {
+      "id": "researcher",
+      "name": "Rachel Research",
+      "icon": "🔍",
+      "status": "done",
+      "deliverTo": null,
+      "desk": { "col": 1, "row": 1 }
+    },
+    {
+      "id": "writer",
+      "name": "Will Writer",
+      "icon": "✍️",
+      "status": "working",
+      "deliverTo": null,
+      "desk": { "col": 2, "row": 1 }
+    }
+  ],
+  "handoff": {
+    "from": "researcher",
+    "to": "writer",
+    "message": "Research brief with 15 trending AI topics",
+    "completedAt": "2026-03-13T14:32:15Z"
+  },
+  "startedAt": "2026-03-13T14:30:22Z",
+  "updatedAt": "2026-03-13T14:32:18Z"
+}
+```
+
+### State Updates
+
+The Pipeline Runner writes `state.json`:
+
+- **Before each step** — Updates current step and agent status
+- **During handoffs** — Sets delivering/working states
+- **After completion** — Sets status to "completed"
+- **Post-cleanup** — Deletes `state.json` after 10 seconds
+
+<Note>
+  The dashboard polls `state.json` every 500ms for live updates. When the file is deleted, the squad disappears from the dashboard.
+</Note>
+
+## Dashboard Modes
+
+### Single Squad View
+
+Serve a specific squad's dashboard:
+
+```bash
+npx serve squads/linkedin-ai-posts/dashboard
+```
+
+Shows only this squad's activity.
+
+### Centralized Dashboard
+
+View all active squads in one place:
+
+```bash
+npx serve dashboard/
+```
+
+The centralized dashboard scans all `squads/*/state.json` files and displays active runs.
+
+```
+┌────────────────────────────────────┐
+│  LinkedIn AI Posts  [running]      │
+│  Step 2/5 • Started 2 min ago      │
+└────────────────────────────────────┘
+┌────────────────────────────────────┐
+│  Instagram Carousels  [running]    │
+│  Step 4/7 • Started 5 min ago      │
+└────────────────────────────────────┘
+```
+
+## Customization
+
+### Desk Layout
+
+Edit desk positions in `state.json`:
+
+```json
+"desk": { "col": 2, "row": 3 }
+```
+
+- `col`: 1 (left) or 2 (right)
+- `row`: 1, 2, 3, ... (top to bottom)
+
+### Agent Icons
+
+Change icons in `squad.yaml`:
+
+```yaml
+agents:
+  - id: researcher
+    name: "Rachel Research"
+    icon: "🔬"  # Changed from 🔍
+```
+
+Restart the squad for changes to apply.
+
+### Theme
+
+Edit `dashboard/src/styles/theme.css` to customize colors:
+
+```css
+:root {
+  --bg-office: #f8f9fa;
+  --color-idle: #6c757d;
+  --color-working: #0d6efd;
+  --color-done: #198754;
+  --color-delivering: #fd7e14;
+}
+```
+
+## Deployment
+
+Deploy the dashboard to share with your team:
+
+### Vercel
+
+```bash
+cd squads/linkedin-ai-posts/dashboard
+npx vercel
+```
+
+### Netlify
+
+```bash
+cd squads/linkedin-ai-posts/dashboard
+npx netlify deploy --prod
+```
+
+### Docker
+
+```dockerfile
+FROM nginx:alpine
+COPY squads/linkedin-ai-posts/dashboard /usr/share/nginx/html
+EXPOSE 80
+```
+
+```bash
+docker build -t squad-dashboard .
+docker run -p 80:80 squad-dashboard
+```
+
+<Warning>
+  If deploying publicly, ensure `state.json` updates are streamed via WebSocket or polling endpoint — static file serving won't show real-time updates.
+</Warning>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Dashboard shows no agents">
+    **Cause:** `state.json` doesn't exist or is malformed.
+    
+    **Solution:**
+    1. Check if `squads/{name}/state.json` exists
+    2. Run the squad again to regenerate state
+    3. Verify JSON syntax with `cat squads/{name}/state.json | jq`
+  </Accordion>
+  
+  <Accordion title="Agents stuck in 'working' state">
+    **Cause:** Pipeline Runner crashed before completing.
+    
+    **Solution:**
+    1. Delete `squads/{name}/state.json`
+    2. Restart the squad
+    3. Check IDE logs for errors
+  </Accordion>
+  
+  <Accordion title="Dashboard not updating">
+    **Cause:** Browser isn't polling `state.json`.
+    
+    **Solution:**
+    1. Hard refresh: `Ctrl+Shift+R` (Windows/Linux) or `Cmd+Shift+R` (Mac)
+    2. Check browser console for fetch errors
+    3. Verify `npx serve` is running
+  </Accordion>
+  
+  <Accordion title="Port 3000 already in use">
+    **Cause:** Another service is using port 3000.
+    
+    **Solution:**
+    ```bash
+    npx serve squads/{name}/dashboard -p 3001
+    ```
+    Open `http://localhost:3001` instead.
+  </Accordion>
+</AccordionGroup>
+
+## Advanced Features
+
+### WebSocket Streaming
+
+For production deployments, stream state updates via WebSocket:
+
+```javascript
+// server.js
+const WebSocket = require('ws');
+const wss = new WebSocket.Server({ port: 8080 });
+
+fs.watch('squads/*/state.json', (event, filename) => {
+  const state = JSON.parse(fs.readFileSync(filename));
+  wss.clients.forEach(client => {
+    client.send(JSON.stringify(state));
+  });
+});
+```
+
+### Multi-Squad Dashboard
+
+Monitor all squads from a central dashboard:
+
+```javascript
+// dashboard/src/main.tsx
+import { useEffect, useState } from 'react';
+
+function AllSquads() {
+  const [squads, setSquads] = useState([]);
+  
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      const res = await fetch('/api/active-squads');
+      setSquads(await res.json());
+    }, 500);
+    return () => clearInterval(interval);
+  }, []);
+  
+  return squads.map(squad => <SquadCard {...squad} />);
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Managing Skills" icon="puzzle-piece" href="/guides/managing-skills">
+    Install and create skills for your squads
+  </Card>
+  <Card title="IDE Setup" icon="code" href="/guides/ide-setup">
+    Configure OpenSquad in your preferred IDE
+  </Card>
+</CardGroup>

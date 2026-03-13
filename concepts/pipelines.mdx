@@ -1,0 +1,560 @@
+---
+title: Pipelines
+description: Understand pipeline execution, agent coordination, workflow patterns, and the Pipeline Runner in OpenSquad
+---
+
+## What is a Pipeline?
+
+A **pipeline** is the execution workflow that coordinates agents, manages handoffs, enforces quality gates, and produces versioned outputs. It's the operational backbone of every squad.
+
+Pipelines define:
+- **Step sequence**: What happens, in what order
+- **Agent assignments**: Which agent handles each step
+- **Checkpoints**: Where user input/approval is required
+- **Review loops**: How rejected work cycles back for revision
+- **Output paths**: Where results are saved
+
+## Pipeline Structure
+
+### Pipeline Definition File
+
+`squads/{name}/pipeline/pipeline.yaml`:
+
+```yaml
+steps:
+  - id: research-focus
+    file: steps/step-01-research-focus.md
+    type: checkpoint
+
+  - id: research
+    file: steps/step-02-research.md
+    agent: researcher
+    execution: subagent
+    model_tier: powerful
+
+  - id: create-content
+    file: steps/step-03-create-content.md
+    agent: writer
+    execution: inline
+    format: blog-post
+
+  - id: review
+    file: steps/step-04-review.md
+    agent: reviewer
+    execution: inline
+    on_reject: create-content
+    max_review_cycles: 2
+
+  - id: final-approval
+    file: steps/step-05-final-approval.md
+    type: checkpoint
+```
+
+### Step File Structure
+
+Each step is defined in `pipeline/steps/step-NN-{name}.md`:
+
+```yaml
+---
+execution: subagent
+agent: researcher
+format: blog-post              # Optional: injects best practices
+inputFile: squads/{name}/pipeline/data/research-focus.md
+outputFile: squads/{name}/output/research-brief.md
+model_tier: powerful           # Only for subagent execution
+---
+
+# Step 02: Research
+
+## Context Loading
+
+Load these files before executing:
+- `squads/{name}/pipeline/data/research-focus.md` — User's topic and time range
+- `squads/{name}/pipeline/data/domain-framework.md` — Quality benchmarks
+- `_opensquad/_memory/company.md` — Company context
+
+## Instructions
+
+### Process
+1. Read the research focus to understand topic and scope
+2. Generate 5-7 search queries covering different angles
+3. For each query, evaluate top 10 results
+4. Select 12-15 authoritative sources with recent dates
+5. Extract key insights, data, quotes from each source
+6. Organize findings by theme and relevance
+
+## Output Format
+
+The output MUST follow this structure:
+
+```markdown
+# Research Brief: {Topic}
+
+## Executive Summary
+[3-4 sentences — key findings and themes]
+
+## Sources
+
+### Source 1: [Title]
+**URL**: [link]
+**Date**: YYYY-MM-DD
+**Authority**: High/Medium
+
+**Key Points**:
+- [Point 1]
+- [Point 2]
+
+...
+```
+
+## Output Example
+
+[Complete realistic example — 30+ lines]
+
+## Veto Conditions
+
+Reject and redo if ANY are true:
+1. Fewer than 10 sources found
+2. No sources from .edu, .gov, or recognized publications
+3. More than 50% of sources older than specified time range
+
+## Quality Criteria
+
+- [ ] 12-15 authoritative sources included
+- [ ] Mix of academic, industry, and news sources
+- [ ] All sources have publication dates and authors
+- [ ] Key points extracted from each source (not just links)
+```
+
+## Pipeline Execution Flow
+
+### Initialization
+
+When `/opensquad run {name}` is called:
+
+```plaintext
+1. Pipeline Runner loads:
+   - squad.yaml (configuration)
+   - squad-party.csv (agent roster)
+   - company.md (brand context)
+   - memories.md (squad memory)
+   - pipeline.yaml (workflow definition)
+
+2. Skills are resolved:
+   - Check all non-native skills exist in skills/
+   - Verify MCP configuration for MCP-type skills
+   - Prompt to install missing skills
+
+3. Run folder is created:
+   - Format: squads/{name}/output/{YYYY-MM-DD-HHmmss}/
+   - All outputs go here, versioned
+
+4. State dashboard is initialized:
+   - squads/{name}/state.json created
+   - Agent positions, status, progress tracked
+
+5. User sees squad launch:
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   🚀 Running squad: {name}
+   📋 Pipeline: {N} steps
+   🤖 Agents: {icons and names}
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+### Step Execution
+
+For each pipeline step:
+
+#### Agent Steps (execution: subagent or inline)
+
+```plaintext
+1. Dashboard updated (state.json):
+   - Current step index and label
+   - Current agent status: "working"
+   - Other agents: "idle" or "done"
+
+2. Agent loaded:
+   - Read .agent.md file from agents/
+   - If format: specified, inject best-practices file
+   - For each skill in agent's frontmatter, inject SKILL.md
+
+3. Step execution:
+   - If execution: subagent
+     → Dispatch via Task tool with model_tier
+     → Inform user: "🔍 {Agent Name} is working in the background..."
+     → Wait for completion
+     → Read output file to verify
+     → Inform user: "✓ {Agent Name} completed"
+   
+   - If execution: inline
+     → Switch to agent persona
+     → Announce: "{icon} {Agent Name} is working..."
+     → Execute step instructions in main conversation
+     → Save output to specified file
+
+4. Task-based execution (if agent has tasks: field):
+   - For each task in sequence:
+     → Read task file from agents/{agent}/tasks/
+     → Execute with previous task's output as input
+     → Check veto conditions after each task
+     → Final task's output = step output
+
+5. Veto condition check:
+   - Read step's ## Veto Conditions section
+   - Evaluate each against the output
+   - If ANY triggered:
+     → Inform user: "⚠️ {Agent} triggered veto: {condition}"
+     → Re-execute step with targeted correction
+     → Max 2 attempts, then escalate to user
+
+6. Output saved with versioning:
+   - Apply run_id transformation: insert /{run_id}/ after output/
+   - Apply version transformation: detect existing versions, increment
+   - Example: squads/{name}/output/draft.md
+     → squads/{name}/output/{run_id}/v1/draft.md
+```
+
+#### Checkpoint Steps (type: checkpoint)
+
+```plaintext
+1. Read checkpoint file
+2. Present message to user
+3. If numbered list, tell user to reply with number
+4. Wait for user input (never proceed without it)
+5. If outputFile specified in frontmatter:
+   - Write user's response to that file
+   - Next step reads it as inputFile
+6. Continue to next step
+```
+
+### Agent Handoff Animation
+
+After each step completes (when there IS a next step):
+
+```plaintext
+1. Write "delivering" state to state.json:
+   - Current agent: status="delivering", deliverTo="{next-agent-id}"
+   - Next agent: status="idle"
+   - Add/update handoff object:
+     {
+       "from": "{current-agent-id}",
+       "to": "{next-agent-id}",
+       "message": "{one-sentence summary in user's language}",
+       "completedAt": "{ISO timestamp}"
+     }
+
+2. Wait 3 seconds (for dashboard animation):
+   sleep 3
+
+3. Write "working" state to state.json:
+   - Current agent: status="done", deliverTo=null
+   - Next agent: status="working"
+   - Keep handoff object unchanged
+```
+
+<Note>
+The handoff animation provides visual feedback in connected dashboards, showing work flowing between agents.
+</Note>
+
+### Review Loops
+
+When a reviewer rejects content:
+
+```yaml
+on_reject: create-content  # Go back to this step
+max_review_cycles: 2       # Maximum loops before escalation
+```
+
+```plaintext
+1. Reviewer evaluates content against quality criteria
+2. If rejected:
+   - Reviewer provides specific feedback
+   - Feedback is passed to the writer agent
+   - Pipeline jumps back to on_reject step
+   - Review cycle count increments
+3. If max_review_cycles reached:
+   - Present to user for manual decision
+   - User can: approve, reject and retry, or edit manually
+```
+
+## Pipeline Patterns
+
+### Content Creation Pattern (Fixed Source)
+
+```plaintext
+🛑 Research Focus Checkpoint
+  ↓
+🔍 Researcher (subagent)
+  ↓
+🛑 Angle Selection Checkpoint
+  ↓
+✍️ Creator (inline or subagent)
+  ↓
+🛑 Content Approval Checkpoint
+  ↓
+🎨 Designer (subagent) [optional]
+  ↓
+✅ Reviewer (inline)
+  ↓ (on_reject loops back to Creator)
+🛑 Final Approval Checkpoint
+  ↓
+📤 Publisher (subagent) [optional]
+```
+
+### Content Creation Pattern (News-Based)
+
+```plaintext
+🛑 Research Focus Checkpoint
+  ↓
+🔍 Researcher (subagent) — finds multiple news stories
+  ↓
+🛑 News Selection Checkpoint — user picks ONE story
+  ↓
+✍️ Creator Step A (subagent) — generates 5 angles from selected story
+  ↓
+🛑 Angle Selection Checkpoint
+  ↓
+✍️ Creator Step B (subagent) — creates content from selected angle
+  ↓
+🛑 Content Approval Checkpoint
+  ↓
+[Execution, Review, Approval as above]
+```
+
+<Warning>
+**CRITICAL**: Angle generation always runs in a separate step AFTER news selection. Never generate angles before the user selects a story.
+</Warning>
+
+### Data Analysis Pattern
+
+```plaintext
+🛑 Data Source Checkpoint
+  ↓
+📊 Data Loader (subagent)
+  ↓
+🔍 Analyst (subagent)
+  ↓
+📝 Report Writer (inline)
+  ↓
+✅ Reviewer (inline)
+  ↓
+🛑 Final Approval Checkpoint
+```
+
+### Automation Pattern
+
+```plaintext
+🔄 Monitor (subagent) — recurring check
+  ↓
+🧮 Processor (subagent)
+  ↓
+📤 Executor (subagent)
+  ↓
+📧 Notifier (subagent)
+```
+
+## Output Path Transformation
+
+All outputs are versioned and timestamped:
+
+### Step 1: Run ID Insertion
+
+Original path:
+```plaintext
+squads/content-factory/output/draft.md
+```
+
+After run_id insertion:
+```plaintext
+squads/content-factory/output/2026-03-13-143022/draft.md
+```
+
+### Step 2: Version Folder Insertion
+
+Detect output group and existing versions:
+
+```bash
+ls -1 squads/content-factory/output/2026-03-13-143022/ | grep -E '^v[0-9]+$'
+# Returns: v1, v2
+# Next version: v3
+```
+
+Final path:
+```plaintext
+squads/content-factory/output/2026-03-13-143022/v3/draft.md
+```
+
+<Tip>
+Versioning happens automatically. If a step is re-executed (e.g., after review rejection), outputs go into a new version folder.
+</Tip>
+
+## Context Loading System
+
+Every step's **Context Loading** section specifies required files:
+
+```markdown
+## Context Loading
+
+Load these files before executing:
+- `squads/{name}/pipeline/data/research-focus.md` — User's topic
+- `squads/{name}/pipeline/data/domain-framework.md` — Operational guide
+- `squads/{name}/pipeline/data/tone-of-voice.md` — Voice options
+- `_opensquad/_memory/company.md` — Brand context
+```
+
+The Pipeline Runner ensures agents have all necessary context before execution.
+
+## Quality Gates
+
+### Veto Conditions
+
+Hard blockers that trigger automatic retry:
+
+```markdown
+## Veto Conditions
+
+Reject and redo if ANY are true:
+1. Output contains fewer than 500 words
+2. No sources cited (required: minimum 3)
+3. Hook is missing or exceeds 15 words
+```
+
+- Checked after step completion
+- Max 2 retry attempts per step
+- After 2 failures, escalate to user
+
+### Quality Criteria
+
+Soft criteria for evaluation:
+
+```markdown
+## Quality Criteria
+
+- [ ] Content is 800-1200 words
+- [ ] 5-7 sources cited with dates
+- [ ] Hook is 8-12 words and attention-grabbing
+- [ ] Clear CTA in final paragraph
+```
+
+- Used by reviewer agents for scoring
+- Output can pass even if some criteria aren't met
+- Inform quality scoring and feedback
+
+## Performance Mode Impact
+
+### Alta Performance Mode
+
+- **More steps**: Separate steps for optimization, multiple format variants
+- **More tasks per agent**: 3-5 tasks with dedicated optimization
+- **Separate review scoring**: Score → Generate Feedback (2 tasks)
+- **Higher token cost**: Multiple optimization passes
+
+### Econômico Mode
+
+- **Fewer steps**: Combined creation + optimization
+- **Fewer tasks per agent**: 1-2 tasks with embedded optimization
+- **Combined review**: Single task for scoring + feedback
+- **Lower token cost**: Single-pass execution
+
+## Dashboard Integration
+
+The pipeline maintains real-time state in `squads/{name}/state.json`:
+
+```json
+{
+  "squad": "content-factory",
+  "status": "running",
+  "step": {
+    "current": 3,
+    "total": 7,
+    "label": "create-content"
+  },
+  "agents": [
+    {
+      "id": "researcher",
+      "name": "Rita Research",
+      "icon": "🔍",
+      "status": "done",
+      "deliverTo": null,
+      "desk": {"col": 1, "row": 1}
+    },
+    {
+      "id": "writer",
+      "name": "William Writer",
+      "icon": "✍️",
+      "status": "working",
+      "deliverTo": null,
+      "desk": {"col": 2, "row": 1}
+    },
+    {
+      "id": "reviewer",
+      "name": "Roger Review",
+      "icon": "✅",
+      "status": "idle",
+      "deliverTo": null,
+      "desk": {"col": 1, "row": 2}
+    }
+  ],
+  "handoff": {
+    "from": "researcher",
+    "to": "writer",
+    "message": "Research brief with 12 sources completed",
+    "completedAt": "2026-03-13T14:32:18Z"
+  },
+  "startedAt": "2026-03-13T14:30:00Z",
+  "updatedAt": "2026-03-13T14:32:18Z"
+}
+```
+
+- Updated before every step
+- Updated after every handoff
+- Deleted after pipeline completion (10 seconds after final state)
+
+## Pipeline Completion
+
+```plaintext
+1. Save final output to versioned path
+2. Write "completed" state to state.json
+3. Wait 10 seconds for dashboard display
+4. Delete state.json (squad no longer active)
+5. Update squad memory (memories.md):
+   - User approvals/rejections
+   - New preferences detected
+   - Review cycle outcomes
+6. Present completion summary:
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ✅ Pipeline complete!
+   📁 Run folder: squads/{name}/output/{run_id}/
+   📄 Output saved to: {output path}
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   What would you like to do?
+   ● Run again (new topic)
+   ○ Edit this content
+   ○ Back to menu
+```
+
+## Error Handling
+
+- **Subagent fails**: Retry once. If fails again, inform user and offer to skip or abort
+- **Missing step file**: Inform user, suggest `/opensquad edit {squad}` to fix
+- **Skill not installed**: Prompt to install, or abort if user declines
+- **Checkpoint timeout**: Pipeline pauses indefinitely until user responds
+- **Veto condition persists**: After 2 retries, escalate to user for manual intervention
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Squads" icon="people-group" href="/concepts/squads">
+    Learn about squad structure and organization
+  </Card>
+  <Card title="Agents" icon="users" href="/concepts/agents">
+    Understand agent roles and specialization
+  </Card>
+  <Card title="Checkpoints" icon="circle-pause" href="/concepts/checkpoints">
+    See how user approval gates work
+  </Card>
+  <Card title="Skills" icon="puzzle-piece" href="/concepts/skills">
+    Explore skills used in pipelines
+  </Card>
+</CardGroup>

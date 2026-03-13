@@ -1,0 +1,378 @@
+---
+title: Creating Skills
+description: Learn how to create custom skills to extend OpenSquad's capabilities
+---
+
+# Creating Custom Skills
+
+Skills are modular capabilities that extend what OpenSquad agents can do. This guide walks you through creating your own custom skills.
+
+## What is a Skill?
+
+A skill is a reusable integration or behavior that agents can activate during squad execution. Skills can:
+
+- Connect to external APIs (MCP integrations)
+- Run custom scripts (Node.js, Python, Bash)
+- Provide behavioral instructions to agents
+- Combine multiple capabilities (hybrid skills)
+
+## Skill Types
+
+<AccordionGroup>
+  <Accordion title="MCP Skills" icon="plug">
+    Connect to external APIs via Model Context Protocol servers.
+    
+    **Use for:** Third-party integrations (Canva, Apify, social media APIs)
+    
+    **Example:** Instagram API integration, web scraping platform
+  </Accordion>
+  
+  <Accordion title="Script Skills" icon="code">
+    Run custom code via specific runtimes (Node.js, Python, Bash).
+    
+    **Use for:** Data processing, file manipulation, custom business logic
+    
+    **Example:** CSV analyzer, image processor, data transformer
+  </Accordion>
+  
+  <Accordion title="Hybrid Skills" icon="layer-group">
+    Combine both MCP and script components.
+    
+    **Use for:** Complex workflows requiring both external APIs and local processing
+    
+    **Example:** Social media publisher (script formats content, MCP publishes)
+  </Accordion>
+  
+  <Accordion title="Prompt Skills" icon="message">
+    Pure behavioral instructions with no external integration.
+    
+    **Use for:** Tone guidelines, writing styles, formatting rules
+    
+    **Example:** Professional tone skill, SEO writing guidelines
+  </Accordion>
+</AccordionGroup>
+
+## Anatomy of a Skill
+
+```
+skill-name/
+├── SKILL.md (required)
+│   ├── YAML frontmatter (name, description, type, version required)
+│   └── Markdown instructions
+└── Bundled Resources (optional)
+    ├── scripts/    - Executable code for deterministic/repetitive tasks
+    ├── references/ - Docs loaded into context as needed
+    └── assets/     - Files used in output (templates, icons, fonts)
+```
+
+## Creating Your First Skill
+
+### Step 1: Plan the Skill
+
+Before writing code, answer these questions:
+
+1. **Purpose**: What should this skill enable agents to do?
+2. **Trigger**: When should this skill be used?
+3. **Output**: What's the expected output format?
+4. **Type**: Which skill type fits best?
+
+### Step 2: Create the Directory
+
+```bash
+cd skills/
+mkdir my-skill
+cd my-skill
+```
+
+### Step 3: Write SKILL.md
+
+Create `SKILL.md` with YAML frontmatter and markdown body:
+
+<CodeGroup>
+```yaml MCP Skill
+---
+name: my-api-integration
+description: >
+  Connects to MyAPI to fetch and process data.
+  Use when agents need to access MyAPI resources.
+type: mcp
+version: "1.0.0"
+mcp:
+  server_name: myapi
+  command: npx
+  args: ["-y", "@company/myapi-mcp-server"]
+  transport: stdio
+env:
+  - MYAPI_TOKEN
+categories: [data, api]
+---
+
+# MyAPI Integration
+
+## When to use
+
+Use this skill when agents need to fetch data from MyAPI...
+```
+
+```yaml Script Skill
+---
+name: data-processor
+description: >
+  Processes CSV files and generates summary reports.
+  Use when agents need data analysis from tabular data.
+type: script
+version: "1.0.0"
+script:
+  path: scripts/process.py
+  runtime: python
+  dependencies:
+    - pandas
+    - matplotlib
+  invoke: "python {skill_path}/scripts/process.py --input {input} --output {output}"
+categories: [data, analytics]
+---
+
+# Data Processor
+
+## When to use
+
+Use this skill when agents need to analyze CSV data...
+```
+
+```yaml Prompt Skill
+---
+name: professional-tone
+description: >
+  Write content in a professional corporate tone.
+  Use when agents produce business communications.
+type: prompt
+version: "1.0.0"
+categories: [writing, tone]
+---
+
+# Professional Tone
+
+## When to use
+
+Apply this skill for client-facing content...
+```
+</CodeGroup>
+
+### Step 4: Add Instructions
+
+The markdown body should guide agents on **how** to use the skill:
+
+```markdown
+## Instructions
+
+### Workflow
+
+1. Check if required input files exist
+2. Run the processing script with appropriate parameters
+3. Validate the output format
+4. Present results to the user
+
+### Constraints
+
+- Input files must be CSV format
+- Maximum file size: 50MB
+- Timeout: 5 minutes
+
+### Error handling
+
+If the script fails:
+1. Check the error message in stderr
+2. Verify input file format
+3. Ask the user to confirm the expected columns
+
+## Available operations
+
+- **Data Summary** -- Generate statistics for all numeric columns
+- **Trend Detection** -- Identify patterns in time-series data
+- **Visualization** -- Create charts from data columns
+```
+
+### Step 5: Add Scripts (for script/hybrid skills)
+
+If your skill includes scripts, create the `scripts/` directory:
+
+```bash
+mkdir scripts
+```
+
+**Example Python script** (`scripts/process.py`):
+
+```python
+import pandas as pd
+import sys
+import argparse
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--input', required=True)
+    parser.add_argument('--output', required=True)
+    args = parser.parse_args()
+    
+    # Process data
+    df = pd.read_csv(args.input)
+    summary = df.describe()
+    
+    # Save output
+    summary.to_csv(args.output)
+    print(f"Processed {len(df)} rows")
+
+if __name__ == '__main__':
+    main()
+```
+
+**Example Node.js script** (`scripts/transform.js`):
+
+```javascript
+#!/usr/bin/env node
+import { readFileSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+
+const { values } = parseArgs({
+  options: {
+    input: { type: 'string' },
+    output: { type: 'string' }
+  }
+});
+
+const data = JSON.parse(readFileSync(values.input, 'utf-8'));
+const transformed = data.map(item => ({
+  ...item,
+  processed: true,
+  timestamp: new Date().toISOString()
+}));
+
+writeFileSync(values.output, JSON.stringify(transformed, null, 2));
+console.log(`Processed ${transformed.length} items`);
+```
+
+### Step 6: Test the Skill
+
+Install your skill locally:
+
+```bash
+npx opensquad install my-skill
+```
+
+Create a test squad that uses the skill:
+
+```bash
+npx opensquad create
+```
+
+When prompted, mention your skill's use case so the Architect includes it.
+
+## Progressive Disclosure
+
+Skills use a three-level loading system:
+
+1. **Metadata** (name + description) - Always in context (~100 words)
+2. **SKILL.md body** - In context whenever skill is active (under 500 lines ideal)
+3. **Bundled resources** - As needed (unlimited, scripts can execute without loading)
+
+<Note>
+Keep SKILL.md under 500 lines. If you're approaching this limit, move detailed content to `references/` and point to it from SKILL.md.
+</Note>
+
+## Best Practices
+
+### Writing Instructions
+
+<CardGroup cols={2}>
+  <Card title="Use imperative form" icon="check">
+    "Read the input file" ✅
+    
+    "The agent should read the input file" ❌
+  </Card>
+  
+  <Card title="Explain the why" icon="lightbulb">
+    "Validate the schema **to prevent downstream errors**" ✅
+    
+    "YOU MUST ALWAYS VALIDATE THE SCHEMA" ❌
+  </Card>
+  
+  <Card title="Show real examples" icon="code">
+    Provide complete, realistic examples (15+ lines)
+    
+    Avoid skeleton templates with placeholders
+  </Card>
+  
+  <Card title="Define outputs clearly" icon="file-alt">
+    Use templates showing exact structure:
+    ```markdown
+    ## Report structure
+    ALWAYS use this template:
+    # [Title]
+    ## Executive summary
+    ## Key findings
+    ```
+  </Card>
+</CardGroup>
+
+### Domain Organization
+
+When a skill supports multiple domains/frameworks, organize by variant:
+
+```
+cloud-deploy/
+├── SKILL.md (workflow + selection)
+└── references/
+    ├── aws.md
+    ├── gcp.md
+    └── azure.md
+```
+
+The agent reads only the relevant reference file.
+
+### Bundled Scripts
+
+If test runs show agents repeatedly writing the same helper script across different invocations, **bundle it**:
+
+```
+image-processor/
+├── SKILL.md
+└── scripts/
+    ├── resize.py      # Common operation
+    ├── convert.py     # Common operation
+    └── optimize.sh    # Common operation
+```
+
+Then instruct agents to use the bundled script instead of writing their own.
+
+## Real-World Examples
+
+Explore existing skills in the OpenSquad repository:
+
+<CardGroup cols={2}>
+  <Card title="Instagram Publisher" icon="instagram" href="https://github.com/opensquadAI/opensquad/tree/main/skills/instagram-publisher">
+    Script skill with Node.js + Graph API integration
+  </Card>
+  
+  <Card title="Image Fetcher" icon="image" href="https://github.com/opensquadAI/opensquad/tree/main/skills/image-fetcher">
+    Hybrid skill combining Playwright MCP + web search
+  </Card>
+  
+  <Card title="Apify" icon="globe" href="https://github.com/opensquadAI/opensquad/tree/main/skills/apify">
+    MCP skill for web scraping platform
+  </Card>
+  
+  <Card title="Canva" icon="palette" href="https://github.com/opensquadAI/opensquad/tree/main/skills/canva">
+    MCP skill with OAuth authentication
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Skill API Reference" icon="book" href="/development/skill-api">
+    Complete API documentation for SKILL.md structure
+  </Card>
+  
+  <Card title="Creating Agents" icon="robot" href="/development/creating-agents">
+    Learn how to create custom agents that use your skills
+  </Card>
+</CardGroup>

@@ -1,0 +1,230 @@
+---
+title: "Introduction"
+description: "Learn about OpenSquad, a multi-agent orchestration framework that creates AI teams working together from your IDE"
+---
+
+## What is OpenSquad?
+
+OpenSquad is a multi-agent orchestration framework that lets you create teams of AI agents that work together automatically. Describe what you need in plain language, and OpenSquad designs a specialized squad that collaborates to complete your task.
+
+Instead of managing multiple AI conversations manually, OpenSquad creates a **squad**—a team of specialized agents that execute in a pipeline, pausing only at decision checkpoints where your input is needed.
+
+<Note>
+OpenSquad is designed to work seamlessly inside your IDE. It integrates with Claude Code, Cursor, VS Code with Copilot, Antigravity, and Codex (OpenAI).
+</Note>
+
+## Who is OpenSquad for?
+
+OpenSquad is built for developers, content creators, and businesses who need to automate complex, multi-step workflows with AI:
+
+<CardGroup cols={2}>
+  <Card title="Content Teams" icon="pen-nib">
+    Create squads that research, write, design, and publish content across social media platforms—Instagram carousels, LinkedIn articles, YouTube scripts, and more.
+  </Card>
+  <Card title="Development Teams" icon="code">
+    Build squads for code review, documentation generation, testing, and deployment automation.
+  </Card>
+  <Card title="Marketing Teams" icon="bullhorn">
+    Automate campaign creation, from strategy to copywriting to asset generation to publishing.
+  </Card>
+  <Card title="Data Teams" icon="chart-simple">
+    Create squads that analyze data, generate insights, and produce reports automatically.
+  </Card>
+</CardGroup>
+
+## What is a Squad?
+
+A **squad** is a team of AI agents that collaborate on a task. Each agent has a specific role and expertise. They execute in a **pipeline**—a sequence of steps where agents pass work to each other.
+
+Here's an example squad that produces Instagram carousels:
+
+<Steps>
+  <Step title="Researcher">
+    Gathers information and finds trending topics
+  </Step>
+  <Step title="Strategist">
+    Generates angles and defines the content approach
+  </Step>
+  <Step title="Writer">
+    Creates the carousel copy and structure
+  </Step>
+  <Step title="Designer">
+    Designs the visual slides
+  </Step>
+  <Step title="Reviewer">
+    Ensures quality before publication
+  </Step>
+  <Step title="Publisher">
+    Publishes the final carousel to Instagram
+  </Step>
+</Steps>
+
+You only intervene at **checkpoints**—decision points where the squad needs your approval or input (like choosing which research angle to pursue, or approving the final design before publishing).
+
+## Key Concepts
+
+### Agents
+
+Agents are specialized AI personas with specific roles, expertise, and behavioral guidelines. Each agent has:
+
+- **Role and identity**: Who they are and what they do
+- **Operational framework**: Step-by-step process they follow
+- **Output examples**: Reference samples for quality standards
+- **Anti-patterns**: What to avoid in their work
+- **Voice guidance**: Vocabulary and tone rules
+
+Agents can execute **inline** (in your current conversation) or as **subagents** (in the background, with different model tiers for cost optimization).
+
+### Pipelines
+
+A pipeline defines the sequence of steps in your squad's workflow. Each step specifies:
+
+- Which agent performs the work
+- What input they receive
+- Where they save their output
+- Quality veto conditions that must pass
+- What happens if the work is rejected
+
+Pipelines are defined in YAML files and can include loops (for revision cycles), branches, and conditional logic.
+
+### Checkpoints
+
+Checkpoints are decision points where the pipeline pauses for your input. Common checkpoint types:
+
+- **Approval checkpoints**: Review and approve/reject agent work
+- **Choice checkpoints**: Select between multiple options (e.g., which research angle to pursue)
+- **Input checkpoints**: Provide information the squad needs (e.g., a topic to research)
+
+Checkpoints ensure you stay in control while the squad handles the heavy lifting.
+
+### Skills
+
+Skills extend agent capabilities with integrations, scripts, and external tools. OpenSquad supports:
+
+- **MCP skills**: Connect to Model Context Protocol servers for web scraping (Apify), design tools (Canva), publishing platforms (Blotato), and more
+- **Script skills**: Run Node.js, Python, or Bash scripts for custom automation
+- **Hybrid skills**: Combine MCP servers with local scripts
+- **Prompt skills**: Behavioral instructions and best practices (no external integration)
+
+Skills are installed from the catalog with `npx opensquad install <skill-name>` and automatically configured in your project.
+
+### The Architect
+
+The **Architect** is a special agent that creates and modifies squads. When you describe what you need, the Architect:
+
+1. Asks clarifying questions about your use case
+2. Designs the squad structure (agents, pipeline, skills)
+3. Generates agent personas and operational frameworks
+4. Creates all configuration files
+5. Presents the design for your approval
+
+You can also use the Architect to modify existing squads, add new steps, or change agent behavior.
+
+### Company Context and Memory
+
+OpenSquad maintains persistent context about your company and past squad runs:
+
+- **Company profile** (`_opensquad/_memory/company.md`): Your business description, target audience, tone of voice, and brand guidelines. Loaded for every squad run.
+- **Squad memory** (`squads/{name}/_memory/memories.md`): What the user approved/rejected, preferences detected, and learnings from past runs of this specific squad.
+
+This ensures squads produce work that aligns with your brand and improve over time.
+
+## How OpenSquad Works
+
+<Steps>
+  <Step title="Initialize">
+    Run `npx opensquad init` to set up OpenSquad in your project. You'll answer questions about your preferred language, IDEs, and company profile.
+  </Step>
+  <Step title="Create a Squad">
+    Use `/opensquad create` in your IDE. Describe what you need, and the Architect designs a squad with specialized agents and a pipeline.
+  </Step>
+  <Step title="Run the Squad">
+    Execute with `/opensquad run <squad-name>`. Agents work through the pipeline automatically, pausing at checkpoints for your decisions.
+  </Step>
+  <Step title="Review and Iterate">
+    Approve or reject agent work at checkpoints. The squad learns from your feedback and stores preferences for future runs.
+  </Step>
+</Steps>
+
+## Example Use Cases
+
+<AccordionGroup>
+  <Accordion title="Instagram Carousel Production">
+    Create a squad that researches trending topics, generates carousel angles, writes copy, designs slides, and publishes to Instagram—all automatically.
+    
+    **Agents**: Researcher → Strategist → Writer → Designer → Reviewer → Publisher
+    
+    **Checkpoints**: Topic selection, angle approval, design approval
+  </Accordion>
+  
+  <Accordion title="Blog Post SEO Optimization">
+    Generate SEO-optimized blog posts with keyword research, outline creation, content writing, and HTML formatting.
+    
+    **Agents**: SEO Researcher → Strategist → Writer → Editor → Formatter
+    
+    **Checkpoints**: Keyword approval, outline approval, final review
+  </Accordion>
+  
+  <Accordion title="Code Documentation Generation">
+    Automatically analyze codebases, generate documentation, create tutorials with screenshots, and format for publishing.
+    
+    **Agents**: Code Analyzer → Documentation Writer → Screenshot Taker → Formatter
+    
+    **Checkpoints**: Documentation scope approval, final review
+  </Accordion>
+  
+  <Accordion title="Product Launch Campaign">
+    Produce all launch materials—sales pages, email sequences, social posts, and WhatsApp broadcasts—coordinated around a single campaign.
+    
+    **Agents**: Strategist → Sales Copywriter → Email Writer → Social Writer → Broadcast Writer → Reviewer
+    
+    **Checkpoints**: Strategy approval, sales page approval, final review
+  </Accordion>
+</AccordionGroup>
+
+## Virtual Office Dashboard
+
+OpenSquad includes a **Virtual Office**—a 2D visual interface that shows your agents working in real time. Watch as agents receive assignments, work on tasks, and hand off deliverables to the next agent in the pipeline.
+
+<Tip>
+Generate the dashboard with `/opensquad dashboard` in your IDE, then serve it locally with `npx serve squads/<squad-name>/dashboard` and open `http://localhost:3000` in your browser.
+</Tip>
+
+## Why OpenSquad?
+
+<CardGroup cols={2}>
+  <Card title="Automation Without Code" icon="wand-magic-sparkles">
+    Describe what you need in plain language—no coding required to create powerful multi-agent workflows.
+  </Card>
+  
+  <Card title="Reusable Workflows" icon="arrows-rotate">
+    Create a squad once, run it repeatedly. Perfect for recurring tasks like weekly content production or monthly reporting.
+  </Card>
+  
+  <Card title="Quality Control Built-In" icon="shield-check">
+    Veto conditions catch quality issues early. Revision loops ensure work meets your standards before publication.
+  </Card>
+  
+  <Card title="Cost Optimization" icon="dollar-sign">
+    Use fast models for simple tasks (research, formatting) and powerful models only for complex work (strategy, creative writing).
+  </Card>
+  
+  <Card title="Extensible with Skills" icon="puzzle-piece">
+    Install skills from the catalog or create custom integrations. Connect to any API, run any script, use any tool.
+  </Card>
+  
+  <Card title="IDE-Native Experience" icon="terminal">
+    Works where you already work—inside Claude Code, Cursor, VS Code, and more. No separate apps or dashboards required.
+  </Card>
+</CardGroup>
+
+## What's Next?
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install OpenSquad and set up your development environment
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Create and run your first squad in minutes
+  </Card>
+</CardGroup>

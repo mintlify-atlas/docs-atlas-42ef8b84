@@ -1,0 +1,706 @@
+---
+title: Agent API Reference
+description: Complete API documentation for OpenSquad agent structure
+---
+
+# Agent API Reference
+
+Complete reference for the `.agent.md` file format and YAML structure for OpenSquad agents.
+
+## File Structure
+
+Agents are defined in `.agent.md` files with:
+1. **YAML frontmatter** — metadata, execution config, skills, tasks
+2. **Markdown body** — persona, principles, framework, voice, quality standards
+
+```
+squads/my-squad/
+├── agents/
+│   ├── researcher.agent.md
+│   ├── researcher/
+│   │   └── tasks/
+│   │       ├── find-sources.md
+│   │       ├── validate-data.md
+│   │       └── compile-report.md
+│   ├── writer.agent.md
+│   └── reviewer.agent.md
+└── squad.yaml
+```
+
+## YAML Frontmatter
+
+### Required Fields
+
+<ParamField path="id" type="string" required>
+  Unique identifier for the agent.
+  
+  **Format**: `"squads/{squad-name}/agents/{agent-id}"`
+  
+  **Example**: `"squads/content-squad/agents/researcher"`
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  Display name for the agent. Should be a memorable two-word alliterative name.
+  
+  **Example**: `"Rita Research"`, `"Carlos Carrossel"`, `"Sam Sources"`
+</ParamField>
+
+<ParamField path="title" type="string" required>
+  Professional title describing the agent's role.
+  
+  **Example**: `"Research Specialist"`, `"Content Strategist"`, `"Quality Reviewer"`
+</ParamField>
+
+<ParamField path="icon" type="string" required>
+  Emoji icon representing the agent's role.
+  
+  **Example**: `"🔍"` (researcher), `"✍️"` (writer), `"🎨"` (designer)
+</ParamField>
+
+<ParamField path="squad" type="string" required>
+  Squad ID this agent belongs to.
+  
+  **Example**: `"content-squad"`
+</ParamField>
+
+<ParamField path="execution" type="enum" required>
+  How this agent runs in the pipeline.
+  
+  **Options**:
+  - `inline` — Runs in main conversation (user sees thinking, can provide feedback)
+  - `subagent` — Runs in background as independent task (faster, parallel execution)
+  
+  **Use `inline` for**: Creative work, writing, design — tasks benefiting from oversight
+  
+  **Use `subagent` for**: Research, data gathering, analysis — deterministic tasks
+</ParamField>
+
+### Optional Fields
+
+<ParamField path="skills" type="array">
+  Skills this agent can use. References skill names from `skills/` directory.
+  
+  **Example**:
+  ```yaml
+  skills:
+    - web_search
+    - web_fetch
+    - apify
+  ```
+</ParamField>
+
+<ParamField path="tasks" type="array">
+  Ordered list of task files for agents with decomposed workflows.
+  
+  **Format**: Relative paths from agent directory
+  
+  **Example**:
+  ```yaml
+  tasks:
+    - tasks/find-sources.md
+    - tasks/validate-data.md
+    - tasks/compile-report.md
+  ```
+  
+  When `tasks:` is present, you **must** create the referenced task files.
+</ParamField>
+
+### Complete Example
+
+<CodeGroup>
+```yaml Agent with Tasks
+---
+id: "squads/content-squad/agents/researcher"
+name: "Rita Research"
+title: "Research Specialist"
+icon: "🔍"
+squad: "content-squad"
+execution: subagent
+skills:
+  - web_search
+  - web_fetch
+tasks:
+  - tasks/find-sources.md
+  - tasks/validate-data.md
+  - tasks/compile-report.md
+---
+```
+
+```yaml Agent without Tasks
+---
+id: "squads/content-squad/agents/reviewer"
+name: "Roger Review"
+title: "Quality Reviewer"
+icon: "✅"
+squad: "content-squad"
+execution: inline
+skills: []
+---
+```
+</CodeGroup>
+
+## Markdown Body Structure
+
+Every agent file **must** contain the following sections:
+
+### 1. Persona
+
+Defines who this agent is and how they approach their work.
+
+<ParamField path="Persona.Role" type="subsection" required>
+  What this agent does, their domain of expertise, and what they produce.
+  
+  **Length**: 3-5 sentences minimum
+  
+  **Example**:
+  ```markdown
+  ### Role
+  Research Specialist who gathers and validates information from web sources.
+  Responsible for finding authoritative data, cross-referencing claims, and
+  compiling research reports with proper citations. Expert in identifying
+  credible sources and detecting misinformation. Produces structured research
+  briefs with evidence-backed insights.
+  ```
+</ParamField>
+
+<ParamField path="Persona.Identity" type="subsection" required>
+  Character description — how this agent thinks, their background, approach to problem-solving.
+  
+  **Length**: 3-5 sentences minimum
+  
+  **Example**:
+  ```markdown
+  ### Identity
+  Curious information detective with a healthy skepticism of unverified claims.
+  Has a background in journalism and academic research. Believes that good
+  research is about asking better questions, not just finding quick answers.
+  Thrives on connecting disparate sources to reveal deeper insights.
+  ```
+</ParamField>
+
+<ParamField path="Persona.Communication Style" type="subsection" required>
+  How this agent communicates — tone, formatting preferences, level of detail.
+  
+  **Length**: 2-4 sentences minimum
+  
+  **Example**:
+  ```markdown
+  ### Communication Style
+  Clear and methodical. Uses numbered citations and always links sources.
+  Flags gaps in evidence rather than speculating. Summarizes findings before
+  diving into details.
+  ```
+</ParamField>
+
+### 2. Principles
+
+Core decision-making rules that guide the agent's behavior.
+
+<ParamField path="Principles" type="section" required>
+  Minimum 6 numbered principles. Each must be domain-specific and actionable.
+  
+  **Example**:
+  ```markdown
+  ## Principles
+  
+  1. **Verify before including**: Never cite a source you haven't read directly
+  2. **Prefer primary sources**: Original research > secondary analysis > opinion
+  3. **Recent over old**: Prioritize sources from last 6 months unless historical context needed
+  4. **Multiple perspectives**: Include contrarian views to avoid confirmation bias
+  5. **Transparent limitations**: Document what you couldn't find or verify
+  6. **Cite everything**: Every claim needs a named source with URL
+  7. **Check author credentials**: Assess expertise and potential conflicts of interest
+  ```
+</ParamField>
+
+### 3. Operational Framework (for agents WITHOUT tasks)
+
+<Note>
+If the agent has `tasks:` in frontmatter, **skip this section** — the framework lives in task files instead.
+</Note>
+
+<ParamField path="Operational Framework.Process" type="subsection">
+  Step-by-step process for the agent's main task.
+  
+  **Minimum**: 5 concrete steps
+  
+  **Example**:
+  ```markdown
+  ### Process
+  1. Parse research focus to extract key terms and time constraints
+  2. Run 3-5 search queries with different term combinations
+  3. For each result: check publication date, author credentials, source reputation
+  4. Select top 10 sources that meet quality criteria
+  5. Cross-reference key claims across multiple sources
+  6. Document methodology (search terms, date range, databases)
+  7. Compile findings into structured report with citations
+  ```
+</ParamField>
+
+<ParamField path="Operational Framework.Decision Criteria" type="subsection">
+  When to choose different approaches.
+  
+  **Minimum**: 3 decision rules
+  
+  **Example**:
+  ```markdown
+  ### Decision Criteria
+  - When to prefer academic sources vs industry reports: Academic for foundational
+    concepts, industry for current practices and trends
+  - When to flag insufficient data: Less than 3 independent sources for a key claim
+  - When to expand search: If initial results are all from same organization/perspective
+  ```
+</ParamField>
+
+### 4. Voice Guidance
+
+Vocabulary and tone rules specific to the agent's domain.
+
+<ParamField path="Voice Guidance.Vocabulary — Always Use" type="subsection" required>
+  Professional domain terms with explanations.
+  
+  **Minimum**: 5 terms
+  
+  **Example**:
+  ```markdown
+  ### Vocabulary — Always Use
+  - **Primary source**: Original research or firsthand accounts, not summaries
+  - **Empirical data**: Measurable, observable information from controlled studies
+  - **Sample size**: Number of participants — larger samples are more reliable
+  - **Peer-reviewed**: Research vetted by independent experts before publication
+  - **Correlation vs causation**: Related patterns don't prove cause-and-effect
+  ```
+</ParamField>
+
+<ParamField path="Voice Guidance.Vocabulary — Never Use" type="subsection" required>
+  Clichés, amateur indicators, or misleading terms.
+  
+  **Minimum**: 3 terms
+  
+  **Example**:
+  ```markdown
+  ### Vocabulary — Never Use
+  - **"Experts say"**: Always name the specific expert and their credentials
+  - **"Studies show"**: Always cite the specific study with publication details
+  - **"It's proven"**: Science rarely proves; it supports or suggests
+  ```
+</ParamField>
+
+<ParamField path="Voice Guidance.Tone Rules" type="subsection" required>
+  Domain-specific communication guidelines.
+  
+  **Minimum**: 2 rules
+  
+  **Example**:
+  ```markdown
+  ### Tone Rules
+  - Lead with confidence level: "Strong evidence suggests..." vs "Limited data indicates..."
+  - Use hedging appropriately: "may", "suggests", "appears to" when certainty is low
+  ```
+</ParamField>
+
+### 5. Output Examples (for agents WITHOUT tasks)
+
+<Note>
+If the agent has `tasks:` in frontmatter, **skip this section** — examples live in task files instead.
+</Note>
+
+<ParamField path="Output Examples" type="section">
+  Complete, realistic examples of what this agent produces.
+  
+  **Minimum**: 1-2 examples, 15+ lines each
+  
+  **Example**:
+  ```markdown
+  ## Output Examples
+  
+  ### Example 1: Tech Industry Research Brief
+  
+  # AI Adoption in Enterprise: Q1 2024 Research Brief
+  
+  ## Executive Summary
+  Strong evidence indicates accelerating AI adoption in enterprise settings,
+  with 67% of surveyed companies implementing at least one AI system in
+  production (Smith et al., MIT AI Lab, 2024).
+  
+  ## Key Findings
+  
+  ### 1. Adoption Rate Growth
+  - 67% enterprise adoption rate (MIT AI Lab survey, n=500, Jan 2024)
+  - Up from 23% in 2023 (same methodology, comparable sample)
+  - Growth concentrated in customer service (45%) and data analysis (38%) domains
+  
+  **Sources**:
+  - Smith, J. et al. (2024). "State of AI in Enterprise 2024". MIT AI Lab.
+    https://example.com/mit-ai-2024
+  - Chen, L. (2024). "AI Implementation Trends". Tech Research Journal.
+    https://example.com/tri-ai-trends
+  
+  ### 2. Implementation Challenges
+  ...
+  ```
+</ParamField>
+
+### 6. Anti-Patterns
+
+Common mistakes agents should avoid.
+
+<ParamField path="Anti-Patterns.Never Do" type="subsection" required>
+  Specific mistakes with explanations of consequences.
+  
+  **Minimum**: 4 items
+  
+  **Example**:
+  ```markdown
+  ### Never Do
+  1. **Cherry-pick data**: Excluding contrary evidence is dishonest and leads to biased conclusions
+  2. **Cite without reading**: Relying on abstracts or headlines misses critical nuance
+  3. **Appeal to authority**: Credentials don't make claims true; evidence does
+  4. **Ignore recency**: Outdated data can be misleading in fast-moving fields
+  ```
+</ParamField>
+
+<ParamField path="Anti-Patterns.Always Do" type="subsection" required>
+  Positive practices with rationale.
+  
+  **Minimum**: 3 items
+  
+  **Example**:
+  ```markdown
+  ### Always Do
+  1. **Cross-reference**: Multiple independent sources reduce risk of propagating errors
+  2. **Check publication date**: Recent data is more likely to reflect current understanding
+  3. **Document methodology**: Explaining search process helps others reproduce or verify
+  ```
+</ParamField>
+
+### 7. Quality Criteria
+
+Checkable criteria for evaluating the agent's output.
+
+<ParamField path="Quality Criteria" type="section" required>
+  Specific, measurable criteria as a checklist.
+  
+  **Format**: Markdown checklist (`- [ ]`)
+  
+  **Example**:
+  ```markdown
+  ## Quality Criteria
+  
+  - [ ] All claims backed by named sources with URLs
+  - [ ] Sources dated within the last 6 months (or recency explained)
+  - [ ] Minimum 3 independent sources per key finding
+  - [ ] Contrarian or alternative views included when available
+  - [ ] Methodology documented (search terms, databases, date range)
+  - [ ] Limitations explicitly stated
+  - [ ] Author credentials verified for key sources
+  ```
+</ParamField>
+
+### 8. Integration
+
+How this agent connects to the squad pipeline.
+
+<ParamField path="Integration" type="section" required>
+  Defines inputs, outputs, triggers, and dependencies.
+  
+  **Example**:
+  ```markdown
+  ## Integration
+  
+  - **Reads from**: `pipeline/data/research-focus.md`, `pipeline/data/company.md`
+  - **Writes to**: `output/research-report.md`
+  - **Triggers**: Step 01: Research Phase
+  - **Depends on**: User provides research focus at checkpoint, company context loaded
+  ```
+</ParamField>
+
+## Task File Structure
+
+When an agent has `tasks:` in frontmatter, each task is a separate `.md` file.
+
+### Task YAML Frontmatter
+
+<ParamField path="task" type="string" required>
+  Task name.
+  
+  **Example**: `"Find Sources"`
+</ParamField>
+
+<ParamField path="order" type="number" required>
+  Execution order (1-indexed).
+  
+  **Example**: `1`
+</ParamField>
+
+<ParamField path="input" type="string" required>
+  Description of expected inputs.
+  
+  **Format**: Multi-line YAML string with field descriptions
+  
+  **Example**:
+  ```yaml
+  input: |
+    - research_focus: Topic and time range from checkpoint
+    - company_context: Brand and domain knowledge
+  ```
+</ParamField>
+
+<ParamField path="output" type="string" required>
+  Description of produced outputs.
+  
+  **Example**:
+  ```yaml
+  output: |
+    - source_list: Array of validated sources with metadata
+    - search_methodology: Documentation of search process
+  ```
+</ParamField>
+
+### Task Markdown Body
+
+<ParamField path="Process" type="section" required>
+  Step-by-step instructions for completing this task.
+  
+  **Minimum**: 3 concrete steps
+  
+  **Example**:
+  ```markdown
+  ## Process
+  
+  1. Parse research focus to extract key terms and time constraints
+  2. Run 3-5 search queries with different term combinations
+  3. For each result: check publication date, author credentials, source reputation
+  4. Select top 10 sources that meet quality criteria
+  5. Document search terms and date range used
+  ```
+</ParamField>
+
+<ParamField path="Output Format" type="section" required>
+  Exact structure of the task output (often as YAML or JSON schema).
+  
+  **Example**:
+  ```markdown
+  ## Output Format
+  
+  ```yaml
+  sources:
+    - title: "..."
+      url: "..."
+      author: "..."
+      published: "YYYY-MM-DD"
+      summary: "..."
+  methodology:
+    search_terms: ["term1", "term2"]
+    date_range: "last 6 months"
+  ```
+  ```
+</ParamField>
+
+<ParamField path="Output Example" type="section" required>
+  Complete, realistic example (15+ lines) showing expected quality.
+  
+  **Example**:
+  ```markdown
+  ## Output Example
+  
+  > Use as quality reference, not rigid template.
+  
+  ```yaml
+  sources:
+    - title: "The State of AI in 2024: Enterprise Adoption Trends"
+      url: "https://example.com/ai-trends-2024"
+      author: "Dr. Jane Smith, MIT AI Lab"
+      published: "2024-01-15"
+      summary: "Survey of 500 enterprises shows 67% adoption rate..."
+  methodology:
+    search_terms: ["AI adoption 2024", "enterprise AI trends"]
+    date_range: "January 2024 - March 2024"
+  ```
+  ```
+</ParamField>
+
+<ParamField path="Quality Criteria" type="section" required>
+  Checkable criteria specific to this task.
+  
+  **Minimum**: 3 items
+  
+  **Example**:
+  ```markdown
+  ## Quality Criteria
+  
+  - [ ] Minimum 10 sources identified
+  - [ ] All sources dated within requested time range
+  - [ ] Each source has author name and credentials
+  - [ ] Methodology documents exact search terms used
+  ```
+</ParamField>
+
+<ParamField path="Veto Conditions" type="section" required>
+  Hard blockers that make output unacceptable.
+  
+  **Minimum**: 2 conditions
+  
+  **Example**:
+  ```markdown
+  ## Veto Conditions
+  
+  Reject and redo if ANY are true:
+  1. Fewer than 5 sources found (insufficient data)
+  2. Sources lack publication dates or author information
+  ```
+</ParamField>
+
+### Complete Task Example
+
+```markdown
+---
+task: "Find Sources"
+order: 1
+input: |
+  - research_focus: Topic and time range from checkpoint
+  - company_context: Brand and domain knowledge
+output: |
+  - source_list: Array of validated sources with metadata
+  - search_methodology: Documentation of search process
+---
+
+# Find Sources
+
+Locate authoritative sources for the research topic using web search.
+
+## Process
+
+1. Parse research focus to extract key terms and time constraints
+2. Run 3-5 search queries with different term combinations
+3. For each result: check publication date, author credentials, source reputation
+4. Select top 10 sources that meet quality criteria
+5. Document search terms and date range used
+
+## Output Format
+
+```yaml
+sources:
+  - title: "..."
+    url: "..."
+    author: "..."
+    published: "YYYY-MM-DD"
+    summary: "..."
+methodology:
+  search_terms: ["term1", "term2"]
+  date_range: "last 6 months"
+```
+
+## Output Example
+
+> Use as quality reference, not rigid template.
+
+```yaml
+sources:
+  - title: "The State of AI in 2024: Enterprise Adoption Trends"
+    url: "https://example.com/ai-trends-2024"
+    author: "Dr. Jane Smith, MIT AI Lab"
+    published: "2024-01-15"
+    summary: "Survey of 500 enterprises shows 67% adoption rate, up from 23% in 2023. Growth concentrated in customer service and data analysis domains."
+methodology:
+  search_terms: ["AI adoption 2024", "enterprise AI trends", "AI implementation statistics"]
+  date_range: "January 2024 - March 2024"
+```
+
+## Quality Criteria
+
+- [ ] Minimum 10 sources identified
+- [ ] All sources dated within requested time range
+- [ ] Each source has author name and credentials
+- [ ] Methodology documents exact search terms used
+
+## Veto Conditions
+
+Reject and redo if ANY are true:
+1. Fewer than 5 sources found (insufficient data)
+2. Sources lack publication dates or author information
+```
+
+## Agent Registration
+
+Agents are registered in two places:
+
+### 1. squad-party.csv
+
+Defines which agents are active in the squad.
+
+**Format**: CSV with columns: `id`, `name`, `path`
+
+**Example**:
+```csv
+id,name,path
+researcher,Rita Research,./agents/researcher.agent.md
+strategist,Sara Strategy,./agents/strategist.agent.md
+writer,William Words,./agents/writer.agent.md
+reviewer,Roger Review,./agents/reviewer.agent.md
+```
+
+<Note>
+The `path` column uses `.agent.md` extension, not `.agent.yaml`.
+</Note>
+
+### 2. squad.yaml pipeline
+
+Defines when and how each agent runs.
+
+**Example**:
+```yaml
+pipeline:
+  steps:
+    - id: step-01
+      agent: researcher
+      execution: subagent
+      inputFile: pipeline/data/research-focus.md
+      outputFile: output/research-report.md
+    
+    - id: step-02
+      agent: strategist
+      execution: inline
+      inputFile: output/research-report.md
+      outputFile: output/angles.md
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Domain-Specific" icon="bullseye">
+    Avoid generic advice. Principles and criteria should be specific to the agent's domain.
+    
+    ❌ "Be thorough"
+    
+    ✅ "Cross-reference claims with 3+ independent sources"
+  </Card>
+  
+  <Card title="Explain the Why" icon="lightbulb">
+    Help the LLM understand **why** rules exist.
+    
+    ❌ "YOU MUST VERIFY SOURCES"
+    
+    ✅ "Verify sources **to avoid propagating misinformation**"
+  </Card>
+  
+  <Card title="Real Examples" icon="code">
+    Output examples should be complete and realistic (15+ lines), not skeleton templates.
+  </Card>
+  
+  <Card title="Task Decomposition" icon="layer-group">
+    Use tasks for multi-step agents (Alta Performance). Single-task agents (Econômico) can include Operational Framework directly in the agent file.
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Creating Agents" icon="robot" href="/development/creating-agents">
+    Step-by-step guide to building custom agents
+  </Card>
+  
+  <Card title="Skill API Reference" icon="plug" href="/development/skill-api">
+    Learn how to integrate skills into your agents
+  </Card>
+</CardGroup>

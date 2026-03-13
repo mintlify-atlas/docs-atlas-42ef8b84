@@ -1,0 +1,558 @@
+---
+title: Checkpoints
+description: Learn about checkpoints, when they pause execution, how user approval works, and checkpoint patterns in OpenSquad
+---
+
+## What is a Checkpoint?
+
+A **checkpoint** is a pipeline step that pauses execution and waits for user input or approval before continuing. Checkpoints ensure humans remain in control of critical decisions while agents handle execution.
+
+Checkpoints are used for:
+- **Input collection**: Gathering parameters that can't be predetermined (research topics, time ranges, etc.)
+- **Decision gates**: Choosing between multiple options (selecting a story angle, picking a design)
+- **Approval gates**: Reviewing agent output before proceeding (content approval, final review)
+
+## Checkpoint Types
+
+### Input Collection Checkpoints
+
+Collect information needed for the next step.
+
+#### Research Focus Checkpoint
+
+**When**: Before every researcher agent (mandatory for research-based squads)
+
+**Why**: Researchers run as subagents and can't ask questions interactively
+
+**Example**:
+
+```yaml
+---
+type: checkpoint
+outputFile: squads/{name}/pipeline/data/research-focus.md
+---
+
+# Research Focus
+
+This squad generates content based on recent news and trends.
+
+**Company**: {company name from company.md}
+**Content Type**: {squad purpose}
+
+## What should I research today?
+
+Examples:
+- "Claude 4 launch and AI agent capabilities"
+- "Brazilian AI trends in 2026"
+- "B2B SaaS competitor analysis — Stripe vs. competitors"
+
+Type your research topic:
+```
+
+**User types**: "AI coding assistants market share 2026"
+
+**Then checkpoint asks**:
+
+```markdown
+What time range should I search?
+
+1. Last 24 hours
+2. Last 7 days
+3. Last month
+4. No time restriction (evergreen content)
+
+Reply with a number:
+```
+
+**User replies**: `2`
+
+**Pipeline Runner writes** to `research-focus.md`:
+
+```markdown
+# Research Focus
+
+**Topic:** AI coding assistants market share 2026
+**Time Range:** Last 7 days
+**Date:** 2026-03-13
+```
+
+**Next step** (researcher) reads this file as `inputFile`.
+
+<Note>
+Checkpoints with `outputFile` in frontmatter automatically write the user's response to that file.
+</Note>
+
+### Selection Checkpoints
+
+Present options and wait for user choice.
+
+#### News Selection Checkpoint
+
+**When**: After researcher finds multiple news stories (news-based content squads)
+
+**Purpose**: User picks ONE story to develop into content
+
+**Example**:
+
+```markdown
+# Select News Story
+
+The researcher found these stories on AI coding assistants:
+
+1. **"GitHub Copilot reaches 50M users, 40% market share"**
+   Source: TechCrunch | March 11, 2026
+   Microsoft's AI coding tool dominates with half the market, new data shows.
+
+2. **"Cursor raises $100M at $2.5B valuation, targets enterprise"**
+   Source: The Information | March 10, 2026
+   Fast-growing Cursor positions itself as the "enterprise-first" alternative.
+
+3. **"Replit launches AI Agent that writes full apps from prompts"**
+   Source: VentureBeat | March 12, 2026
+   New capability generates complete codebases, not just code snippets.
+
+4. **"Developer survey: 73% use AI daily, but 40% hide it from employers"**
+   Source: Stack Overflow | March 9, 2026
+   Widespread adoption hidden due to job security fears.
+
+5. **"Research more stories"**
+   Expand search or adjust criteria.
+
+Which story should I develop into content? Reply with a number (1-5):
+```
+
+**User replies**: `4`
+
+**Next step** receives: Selected story details (title, URL, key points)
+
+<Warning>
+**CRITICAL**: Angle generation happens AFTER news selection, in a separate step. Never generate angles before the user picks a story.
+</Warning>
+
+#### Angle Selection Checkpoint
+
+**When**: After creator generates 5 distinct angles from the selected story
+
+**Purpose**: User picks the emotional lens for the content
+
+**What is an Ângulo (Angle)?**
+
+An **ângulo** is the emotional perspective or lens used to tell ONE piece of content. The same news story produces completely different content per angle.
+
+**Example** — News: "73% of developers use AI daily, 40% hide it from employers"
+
+- 🔴 **Fear**: "Your coworkers are secretly 3x more productive. You're falling behind."
+- 🟢 **Opportunity**: "The competitive advantage window closes in 6 months. Here's how to get ahead."
+- 📚 **Educational**: "I used AI to code for 30 days. Here's what actually happened."
+- ↔️ **Contrarian**: "Everyone's using AI to code. Here's why that's a trap."
+- ⭐ **Inspirational**: "Imagine finishing in 2 hours what used to take 2 days. It's real."
+
+**Checkpoint presentation**:
+
+```markdown
+# Select Content Angle
+
+I generated 5 angles from the selected story. Each angle is the same news viewed through a different emotional lens.
+
+**Story**: "73% use AI daily, 40% hide it from employers" (Stack Overflow Survey)
+
+## Angle Options
+
+### 1. 🔴 Fear / Urgency
+**Hook**: "Enquanto você lê isso, seus colegas estão 3x mais produtivos. E você nem sabe."
+
+**Approach**: The silent productivity gap. Developers hiding AI usage are finishing in hours what takes others days. Creates urgency: you're competing against people with invisible advantages.
+
+**CTA direction**: "Salve esse carrossel antes que seu chefe perceba que você não está usando IA."
+
+---
+
+### 2. 🟢 Opportunity / Advantage
+**Hook**: "A janela de vantagem competitiva fecha em 6 meses. Veja por quê."
+
+**Approach**: Early adopter advantage. The 73% who already use AI are building skills before it becomes table stakes. Positions as strategic career move.
+
+**CTA direction**: "Salve para saber como aproveitar essa janela antes que feche."
+
+---
+
+### 3. 📚 Educational / Analytical
+**Hook**: "Usei IA para programar durante 30 dias sem contar pro chefe. Resultado:"
+
+**Approach**: First-person experience. Breaks down what actually happens when developers use AI secretly. Data-driven, demystifying.
+
+**CTA direction**: "Salve para enviar pra quem ainda não testou IA no trabalho."
+
+---
+
+### 4. ↔️ Contrarian / Warning
+**Hook**: "Todo mundo tá usando IA pra codar. É exatamente por isso que você não deveria."
+
+**Approach**: Against-the-grain. Questions the herd mentality. Explores why hiding AI usage might indicate dependency, not advantage.
+
+**CTA direction**: "Salve para quando alguém te pressionar a usar IA sem estratégia."
+
+---
+
+### 5. ⭐ Inspirational / Aspirational
+**Hook**: "Imagina terminar em 2 horas o que antes levava 2 dias. Não é futuro. É hoje."
+
+**Approach**: Possibility-focused. Paints the picture of the transformed workflow. Motivational without fear.
+
+**CTA direction**: "Salve para lembrar do dia que você descobriu que trabalho não precisa ser lento."
+
+---
+
+Which angle should I use? Reply with a number (1-5):
+```
+
+**User replies**: `2`
+
+**Next step**: Creator receives selected angle and builds complete content using that emotional lens
+
+### Approval Checkpoints
+
+Review agent output and approve/reject before continuing.
+
+#### Content Approval Checkpoint
+
+**When**: After content creation, BEFORE any execution step (design, publishing, distribution)
+
+**Why**: Users must review generated content before it's visualized, posted, or sent
+
+**Example**:
+
+```markdown
+# Approve Content
+
+The copywriter created this carousel based on your selected angle (Opportunity / Advantage).
+
+**Story**: 73% of developers use AI daily, 40% hide it from employers
+**Angle**: 🟢 Opportunity / Advantage
+**Slides**: 8 slides (hook + 6 content + CTA)
+
+---
+
+## Preview: Carousel Copy
+
+[The complete carousel text is displayed here]
+
+---
+
+Do you approve this content?
+
+1. ✅ Yes, proceed to design
+2. ❌ No, send back for revision (provide feedback)
+3. ✏️ I'll edit it manually first
+
+Reply with a number:
+```
+
+**If user replies `1`**: Pipeline proceeds to next step (designer)
+
+**If user replies `2`**: Pipeline asks for feedback, then loops back to creator via `on_reject`
+
+**If user replies `3`**: Pipeline pauses, user edits the file directly, then resumes
+
+<Note>
+**Content Approval is MANDATORY** before any visual rendering, image generation, or publishing step. Never go directly from creator → designer → checkpoint. Always: creator → checkpoint → designer.
+</Note>
+
+#### Final Approval Checkpoint
+
+**When**: After review, before publishing or final output delivery
+
+**Purpose**: Last chance to approve/reject before content goes live
+
+**Example**:
+
+```markdown
+# Final Approval
+
+The reviewer approved this content with the following assessment:
+
+**Score**: 8.5/10
+**Strengths**:
+- Strong data-driven hook with credible source
+- Clear narrative progression
+- Reflection slide connects emotionally
+
+**Minor improvements made**:
+- Tightened slide 3 from 5 to 4 lines
+- Added specific CTA reference to the survey stat
+
+The carousel is ready to publish.
+
+---
+
+Do you want to publish?
+
+1. ✅ Yes, publish to Instagram now
+2. 📥 No, save the output but don't publish
+3. ✏️ I want to make changes first
+
+Reply with a number:
+```
+
+## Checkpoint Patterns
+
+### Sequential Checkpoint Pattern
+
+```plaintext
+🛑 Input Checkpoint (collect parameters)
+  ↓
+🤖 Agent Step (uses parameters)
+  ↓
+🛑 Selection Checkpoint (choose from options)
+  ↓
+🤖 Agent Step (develops selection)
+  ↓
+🛑 Approval Checkpoint (review before execution)
+  ↓
+🤖 Execution Step (takes action)
+  ↓
+🛑 Final Approval Checkpoint (confirm completion)
+```
+
+### Mandatory Checkpoint Rules
+
+1. **Before Researchers**: Research focus checkpoint (input collection)
+2. **After Multi-Option Steps**: Selection checkpoint when multiple outputs are generated
+3. **Before Execution**: Approval checkpoint before design, publishing, or distribution
+4. **After Review**: Final approval checkpoint before content goes live
+
+<Warning>
+**PATH RULE**: Never place an execution step (designer, publisher, distributor) directly after a creation step. Always insert an approval checkpoint in between.
+
+✅ Correct: `[Creator → 🛑 Approve → Designer]`
+
+❌ Wrong: `[Creator → Designer → 🛑 Approve]`
+</Warning>
+
+## Checkpoint Implementation
+
+### Frontmatter
+
+Basic checkpoint:
+
+```yaml
+---
+type: checkpoint
+---
+```
+
+Checkpoint with output file:
+
+```yaml
+---
+type: checkpoint
+outputFile: squads/{name}/pipeline/data/research-focus.md
+---
+```
+
+### Body Structure
+
+Checkpoint files follow this structure:
+
+```markdown
+# Checkpoint Title
+
+[Context — explain what just happened or what's needed]
+
+[Content — show preview, options, or output to review]
+
+[Question — clearly state what the user should do]
+
+[Options — numbered list if multiple choices]
+
+Reply with [expected format]:
+```
+
+### User Response Handling
+
+The Pipeline Runner:
+
+1. Reads the checkpoint file
+2. Presents the message to the user
+3. Waits indefinitely for user input (never times out)
+4. If numbered list: validates the response is a valid number
+5. If `outputFile` specified: writes the full response to that file
+6. Proceeds to the next step
+
+## Best Practices
+
+### When to Use Checkpoints
+
+**DO use checkpoints for**:
+- Collecting runtime parameters (topics, dates, sources)
+- Choosing between multiple equivalent options (angles, designs, stories)
+- Reviewing content before visualization or publishing
+- Confirming actions with real-world impact (posting, sending, deleting)
+
+**DON'T use checkpoints for**:
+- Decisions that can be automated with clear rules
+- Information already in company context or squad memory
+- Simple yes/no confirmations (use agent judgment instead)
+- Mid-task approvals (agents should complete full tasks)
+
+### Checkpoint Messaging
+
+**Be specific**:
+
+✅ "Which of these 5 stories should I develop into a carousel?"
+
+❌ "Pick a story"
+
+**Show previews**:
+
+✅ Include story titles, sources, dates, summaries
+
+❌ "Story 1, Story 2, Story 3..."
+
+**Clear instructions**:
+
+✅ "Reply with a number (1-5):"
+
+❌ "Choose one"
+
+**Provide context**:
+
+✅ "The researcher found 15 sources. Here are the top 5 stories by engagement:"
+
+❌ "Here are some stories:"
+
+### Numbered Lists
+
+When presenting options:
+
+```markdown
+1. Option 1 — Description
+2. Option 2 — Description
+3. Option 3 — Description
+
+Reply with a number:
+```
+
+- Always number starting from 1
+- Always tell users to "Reply with a number"
+- Validate user input is a number in range
+- For single option + "skip", present as:
+  1. Yes, install this skill
+  2. No thanks, skip
+
+### Multiple Selections
+
+For multi-select checkpoints:
+
+```markdown
+Which skills would you like to install?
+
+1. 🔌 apify — Web scraping
+2. 🎨 canva — Design creation
+3. 📤 instagram-publisher — Post publishing
+
+Reply with numbers separated by spaces (e.g., "1 3") or press Enter to skip:
+```
+
+## Error Handling
+
+### Invalid Input
+
+If user provides invalid input:
+
+```plaintext
+User: "banana"
+
+System: "Please reply with a number between 1 and 5."
+
+[Checkpoint repeats, waits for valid input]
+```
+
+### Timeout
+
+Checkpoints never timeout. The pipeline waits indefinitely until the user responds.
+
+### Abort
+
+Users can abort at any checkpoint:
+
+```plaintext
+User: "/cancel"
+
+System:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⛔ Pipeline cancelled
+📁 Partial output saved to: squads/{name}/output/{run_id}/
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+What would you like to do?
+● Run this squad again
+○ Edit the squad
+○ Back to menu
+```
+
+## State During Checkpoints
+
+The dashboard shows checkpoint state:
+
+```json
+{
+  "status": "waiting",
+  "step": {
+    "current": 3,
+    "total": 8,
+    "label": "content-approval"
+  },
+  "checkpoint": {
+    "type": "approval",
+    "message": "Waiting for user to approve carousel content"
+  }
+}
+```
+
+All agents show `status: "idle"` during checkpoints (no active work).
+
+## Integration with Review Loops
+
+Checkpoints often work with review loops:
+
+```yaml
+- id: create-content
+  agent: writer
+  execution: inline
+
+- id: review
+  agent: reviewer
+  execution: inline
+  on_reject: create-content  # Loop back
+  max_review_cycles: 2
+
+- id: final-approval
+  type: checkpoint  # User has final say
+```
+
+If the reviewer rejects twice, the final approval checkpoint still lets the user decide:
+- Approve despite reviewer rejection
+- Send back for another revision
+- Edit manually
+
+<Tip>
+Checkpoints ensure humans have final decision authority, even when agents disagree.
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Pipelines" icon="diagram-project" href="/concepts/pipelines">
+    See how checkpoints fit into pipeline execution
+  </Card>
+  <Card title="Agents" icon="users" href="/concepts/agents">
+    Learn how agents interact with checkpoints
+  </Card>
+  <Card title="Squads" icon="people-group" href="/concepts/squads">
+    Understand overall squad structure
+  </Card>
+  <Card title="Skills" icon="puzzle-piece" href="/concepts/skills">
+    Explore the skills system
+  </Card>
+</CardGroup>

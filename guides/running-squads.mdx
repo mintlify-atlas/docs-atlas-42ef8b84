@@ -1,0 +1,355 @@
+---
+title: 'Running Squads'
+description: 'Execute and manage your AI agent squads'
+icon: 'play'
+---
+
+Once you've created a squad, running it is simple. The squad executes automatically, pausing only at checkpoints where your decision is needed.
+
+## Quick Start
+
+### Run a Squad
+
+From your IDE:
+
+```
+/opensquad run <squad-name>
+```
+
+Or open the menu and select **"Run an existing squad"**:
+
+```
+/opensquad
+```
+
+## Execution Flow
+
+<Steps>
+  <Step title="Squad Initialization">
+    The Pipeline Runner loads your squad:
+    
+    ```
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    🚀 Running squad: LinkedIn AI Posts
+    📋 Pipeline: 5 steps
+    🤖 Agents: Rachel Research 🔍, Will Writer ✍️, Vera Review ✅
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ```
+    
+    The system:
+    - Creates a unique run folder: `output/2026-03-13-143022/`
+    - Loads company context from `_opensquad/_memory/company.md`
+    - Loads squad memory from `squads/{name}/_memory/memories.md`
+    - Verifies all required skills are installed
+  </Step>
+
+  <Step title="Pipeline Execution">
+    Each agent executes their step in sequence:
+    
+    **Subagent Execution** (background work):
+    ```
+    🔍 Rachel Research is working in the background...
+    ✓ Rachel Research completed
+    ```
+    
+    **Inline Execution** (visible in chat):
+    ```
+    ✍️ Will Writer is working...
+    [output appears in conversation]
+    ✓ Will Writer completed
+    ```
+    
+    <Note>
+      Background agents use the **fast model** for routine tasks (research, analysis) and the **powerful model** for creative work (writing, strategy).
+    </Note>
+  </Step>
+
+  <Step title="Checkpoints">
+    The squad pauses for your input:
+    
+    ```
+    ⏸️ Checkpoint: Choose Content Angle
+    
+    1. Breaking news analysis
+    2. Industry trend prediction  
+    3. How-to guide
+    
+    Reply with your choice (1-3):
+    ```
+    
+    Your selection is saved and passed to the next agent.
+  </Step>
+
+  <Step title="Quality Checks">
+    Agents verify their output against veto conditions:
+    
+    - Post exceeds character limit
+    - Missing call-to-action
+    - No sources cited
+    - Tone doesn't match brand voice
+    
+    If a veto is triggered:
+    ```
+    ⚠️ Will Writer's output triggered a veto: Post exceeds 280 characters
+    🔄 Re-executing with targeted correction...
+    ```
+    
+    Maximum 2 automatic fix attempts. After that, you decide.
+  </Step>
+
+  <Step title="Completion">
+    The squad finishes and presents the output:
+    
+    ```
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ✅ Pipeline complete!
+    📁 Run folder: squads/linkedin-ai-posts/output/2026-03-13-143022/
+    📄 Output saved to: output/2026-03-13-143022/v1/final-post.md
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    What would you like to do?
+    ● Run again (new topic)
+    ○ Edit this content
+    ○ Back to menu
+    ```
+  </Step>
+</Steps>
+
+## Understanding Output Paths
+
+### Run Folders
+
+Each execution creates a timestamped folder:
+
+```
+squads/linkedin-ai-posts/output/
+├── 2026-03-13-143022/     # Run 1
+│   ├── v1/
+│   ├── v2/
+│   └── v3/
+├── 2026-03-13-150845/     # Run 2
+│   └── v1/
+└── 2026-03-13-162310/     # Run 3
+    └── v1/
+```
+
+### Version Folders
+
+Within each run, outputs are versioned:
+
+```
+output/2026-03-13-143022/
+├── v1/
+│   └── final-post.md      # First version
+├── v2/
+│   └── final-post.md      # After review feedback
+└── v3/
+    └── final-post.md      # Final approved version
+```
+
+<Accordion title="Why versioning?">
+  Review cycles create new versions — you can compare changes and see how feedback improved the output. The latest version is always the highest `v{N}`.
+</Accordion>
+
+## Review Cycles
+
+If your squad has a reviewer agent, the pipeline loops on rejection:
+
+```yaml
+pipeline:
+  - step: write-post
+    agent: writer
+    outputFile: output/draft-post.md
+    
+  - step: review-post
+    agent: reviewer
+    inputFile: output/draft-post.md
+    on_reject: write-post      # Loop back to writer
+    max_review_cycles: 2
+```
+
+### Review Flow
+
+<Steps>
+  <Step title="Reviewer Evaluates">
+    The reviewer checks quality criteria:
+    - Meets brand voice guidelines
+    - No grammar or spelling errors
+    - Follows format requirements
+    - Aligns with user intent
+  </Step>
+
+  <Step title="On Rejection">
+    If the reviewer rejects:
+    ```
+    ❌ Vera Review rejected the draft:
+    "Post lacks a strong hook. CTA is too generic."
+    
+    🔄 Sending feedback to Will Writer...
+    ```
+    
+    The writer receives the feedback and revises.
+  </Step>
+
+  <Step title="Max Cycles">
+    After 2 review cycles, you decide:
+    
+    ```
+    ⚠️ Maximum review cycles reached.
+    
+    Latest version: squads/.../output/2026-03-13-143022/v2/draft-post.md
+    
+    What would you like to do?
+    1. Approve current version
+    2. Manually edit
+    3. Start over
+    ```
+  </Step>
+</Steps>
+
+## Execution Modes
+
+### Subagent (Background)
+
+```yaml
+execution: subagent
+model_tier: fast
+```
+
+- Agent works in background
+- No visible output until complete
+- Best for: research, data analysis, image generation
+- Uses fast model to reduce cost and latency
+
+### Inline (Interactive)
+
+```yaml
+execution: inline
+```
+
+- Agent works in the conversation
+- You see step-by-step progress
+- Best for: writing, strategy, final review
+- Uses powerful model for complex reasoning
+
+## Managing Runs
+
+### List All Squads
+
+```
+/opensquad list
+```
+
+Shows all created squads with last run date.
+
+### View Squad Details
+
+Read the squad configuration:
+
+```bash
+cat squads/linkedin-ai-posts/squad.yaml
+```
+
+### Browse Output
+
+```bash
+ls -R squads/linkedin-ai-posts/output/
+```
+
+View all runs and versions.
+
+### Edit Squad
+
+Modify an existing squad:
+
+```
+/opensquad edit linkedin-ai-posts
+```
+
+The Architect loads the current configuration and guides you through changes.
+
+## Squad Memory
+
+Squads learn from each run and save insights to `_memory/memories.md`:
+
+```markdown
+# Squad Memory: LinkedIn AI Posts
+
+## User Preferences
+- Prefers "how-to" angles over news analysis
+- Likes posts between 150-200 words
+- Always wants a question at the end
+
+## Successful Patterns
+- Posts with data points get higher engagement
+- Bullet lists perform better than paragraphs
+
+## Review Feedback History
+- Run 2026-03-13: "Add more concrete examples"
+- Run 2026-03-14: "Tone too formal, make it conversational"
+```
+
+This memory is loaded on every run, improving output over time.
+
+## Error Handling
+
+### Skill Not Installed
+
+```
+⚠️ Skill 'instagram-publisher' is not installed.
+Install now? (y/n):
+```
+
+The squad pauses and offers to install missing skills.
+
+### Subagent Failure
+
+```
+❌ Rachel Research failed: Network timeout
+🔄 Retrying (attempt 1/2)...
+```
+
+Automatic retry once. After 2 failures, you choose:
+- Skip this step (use placeholder data)
+- Abort the run
+- Manually provide input
+
+### Missing Configuration
+
+```
+❌ Company context not configured.
+Please run: /opensquad edit-company
+```
+
+Squads require company context — the onboarding flow ensures this is set up.
+
+## Performance Tips
+
+<AccordionGroup>
+  <Accordion title="Use Fast Models for Research">
+    Set `model_tier: fast` for research and analysis steps. Fast models are 10x cheaper and 5x faster for factual tasks.
+  </Accordion>
+  
+  <Accordion title="Run Multiple Squads in Parallel">
+    Each squad is independent — you can run several at once in different IDE windows.
+  </Accordion>
+  
+  <Accordion title="Optimize Review Cycles">
+    Aggressive veto conditions catch issues early, reducing wasted review cycles. The writer self-checks before the reviewer sees content.
+  </Accordion>
+  
+  <Accordion title="Reuse Sessions">
+    OpenSquad saves browser sessions in `_opensquad/_browser_profile/`. You only log in to social platforms once.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Virtual Office" icon="building" href="/guides/virtual-office">
+    Watch your agents work in real-time with the dashboard
+  </Card>
+  <Card title="Managing Skills" icon="puzzle-piece" href="/guides/managing-skills">
+    Install integrations and custom capabilities
+  </Card>
+</CardGroup>

@@ -1,0 +1,185 @@
+---
+title: "opensquad uninstall"
+description: "Remove an installed skill"
+icon: "trash"
+---
+
+Remove a skill from your project.
+
+## Syntax
+
+```bash
+npx opensquad uninstall <name>
+```
+
+## Arguments
+
+<ParamField path="name" type="string" required>
+  The name of the skill to remove
+</ParamField>
+
+## Description
+
+The `uninstall` command removes a skill from your project's `skills/` directory. This:
+
+- Deletes the skill directory and all its files
+- Removes skill configuration
+- Frees up disk space
+- Does **not** affect agents that reference the skill (manual cleanup required)
+
+<Note>
+  This command is a shorthand for `npx opensquad skills remove <name>`. Both forms are equivalent.
+</Note>
+
+<Warning>
+  Uninstalling a skill that agents depend on will cause those agents to fail when invoked. Review agent dependencies before removing skills.
+</Warning>
+
+## Behavior
+
+1. **Initialization Check** - Verifies OpenSquad is initialized
+2. **Installation Check** - Confirms the skill exists
+3. **Removal** - Deletes `skills/<name>/` directory
+4. **Confirmation** - Shows success message
+
+## Examples
+
+### Remove an Installed Skill
+
+```bash
+$ npx opensquad uninstall web-scraper
+
+  Removing web-scraper
+  ✓ Skill web-scraper removed successfully
+```
+
+### Attempt to Remove Non-existent Skill
+
+```bash
+$ npx opensquad uninstall non-existent-skill
+
+  Skill non-existent-skill is not installed
+```
+
+## What Gets Removed
+
+The entire skill directory is deleted:
+
+```
+skills/
+└── <skill-name>/          # This entire directory is removed
+    ├── SKILL.md
+    ├── mcp-config.json
+    ├── scripts/
+    └── README.md
+```
+
+## Impact on Agents
+
+Removing a skill **does not automatically update** agents that reference it:
+
+### Before Uninstall
+
+```yaml
+# agents/researcher/agent.yaml
+name: Researcher
+skills:
+  - web-scraper         # ✓ Skill installed
+  - content-analyzer
+```
+
+### After Uninstalling `web-scraper`
+
+```yaml
+# agents/researcher/agent.yaml
+name: Researcher
+skills:
+  - web-scraper         # ✗ Skill no longer exists!
+  - content-analyzer
+```
+
+<Warning>
+  You must manually remove skill references from agent configurations after uninstalling.
+</Warning>
+
+## Checking Dependencies
+
+Before uninstalling, check which agents use the skill:
+
+```bash
+# Search for skill references
+grep -r "web-scraper" agents/
+grep -r "web-scraper" squads/
+```
+
+## Error Handling
+
+### Not Initialized
+
+```bash
+$ npx opensquad uninstall web-scraper
+
+  OpenSquad is not initialized in this directory.
+  Run: npx opensquad init
+```
+
+**Solution**: Initialize OpenSquad first with `npx opensquad init`
+
+### Skill Not Installed
+
+```bash
+$ npx opensquad uninstall web-scraper
+
+  Skill web-scraper is not installed
+```
+
+**Solution**: The skill was already removed or never installed. Use `npx opensquad skills` to see installed skills.
+
+## Reinstalling Removed Skills
+
+To reinstall a removed skill:
+
+```bash
+npx opensquad install <name>
+```
+
+This will download a fresh copy from the registry.
+
+## Core Skills
+
+Some skills are installed by default during `npx opensquad init`:
+
+- `opensquad-skill-creator` - Creates new skills
+- `web-scraper` - Web content extraction
+- `content-analyzer` - Content analysis
+
+You can remove these, but they may be reinstalled during `npx opensquad update`.
+
+<Tip>
+  If you don't want a default skill, remove it after each update, or modify your preferences to exclude auto-installation.
+</Tip>
+
+## Bulk Uninstall
+
+To remove multiple skills:
+
+```bash
+# Remove skills one by one
+npx opensquad uninstall skill-one
+npx opensquad uninstall skill-two
+npx opensquad uninstall skill-three
+```
+
+Or use a shell loop:
+
+```bash
+for skill in skill-one skill-two skill-three; do
+  npx opensquad uninstall $skill
+done
+```
+
+## See Also
+
+- [install](/cli/install) - Install a skill
+- [skills](/cli/skills) - List installed skills
+- [update](/cli/update) - Update a skill

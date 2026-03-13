@@ -1,80 +1,621 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick Start"
+description: "Create and run your first OpenSquad in minutes"
 ---
 
-## Get started in three steps
+## Prerequisites
 
-Get your documentation site running locally and make your first customization.
+Before starting, ensure you've completed the [installation guide](/installation):
 
-### Step 1: Set up your local environment
+- ✅ Node.js 20+ installed
+- ✅ OpenSquad initialized with `npx opensquad init`
+- ✅ IDE integration configured (Claude Code, Cursor, VS Code, etc.)
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+## Your First Squad
+
+In this guide, you'll create a simple squad that researches a topic, writes a summary, and saves it to a file. This demonstrates the core OpenSquad workflow: agents working together in a pipeline with checkpoints for your input.
+
+<Steps>
+  <Step title="Open the OpenSquad Menu">
+    In your IDE, type:
+    ```
+    /opensquad
+    ```
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    You'll see an interactive menu with options. If this is your first time, OpenSquad will first run the **onboarding flow** to learn about your company:
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+    <CodeGroup>
+    ```text Onboarding (First Time)
+    Welcome to Opensquad!
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    Let's set up your company profile so squads can produce work aligned with your brand.
+    
+    What's your company name or description?
+    > Acme Technologies
+    
+    What's your company website URL?
+    > https://acme.tech
+    
+    [OpenSquad researches your website and presents findings]
+    
+    Here's what I found:
+    - Company: Acme Technologies
+    - Sector: SaaS / Developer Tools
+    - Target audience: Software developers and engineering teams
+    - Tone: Professional, technical, helpful
+    
+    Does this look correct? (yes/no)
+    > yes
+    
+    ✅ Company profile saved to _opensquad/_memory/company.md
+    ```
+    
+    ```text Main Menu (After Onboarding)
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    🎯 Opensquad — Main Menu
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    ● Create a new squad
+    ○ Run an existing squad
+    ○ My squads
+    ○ More options
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Create a Squad">
+    Select **"Create a new squad"** from the menu (or type `/opensquad create` directly).
+    
+    The **Architect** agent activates and asks what you need:
+    
+    ```
+    🏗️ Architect: What kind of squad would you like to create?
+    
+    Describe what you need in plain language. For example:
+    - "A squad that researches AI trends and writes LinkedIn posts"
+    - "A squad that analyzes sales data and generates weekly reports"
+    - "A squad that creates Instagram carousels from blog posts"
+    
+    What do you need?
+    ```
+    
+    **Example input**:
+    ```
+    A squad that researches a topic and writes a 500-word summary
+    ```
+    
+    The Architect asks clarifying questions:
+    
+    <CodeGroup>
+    ```text Architect Questions
+    🏗️ Architect: Great! A few questions to design the best squad:
+    
+    1. What format should the summary be in?
+       ● Markdown (default)
+       ○ Plain text
+       ○ HTML
+       ○ PDF
+    
+    2. Should there be a review step before saving?
+       ● Yes — include a reviewer agent (recommended)
+       ○ No — trust the writer's output
+    
+    3. What model tier for the writer?
+       ● Powerful (best quality, higher cost)
+       ○ Fast (good quality, lower cost)
+    ```
+    </CodeGroup>
+    
+    After you answer, the Architect designs your squad and presents the structure:
+    
+    ```
+    🏗️ Architect: Here's the squad I designed:
+    
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    📚 Research & Summary Squad
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    AGENTS:
+    🔍 Researcher (Rachel) — Gathers information from web search
+    ✍️ Writer (William) — Creates a structured 500-word summary
+    ✅ Reviewer (Veronica) — Ensures quality and accuracy
+    
+    PIPELINE:
+    1. Checkpoint: User provides the research topic
+    2. Researcher: Searches the web and compiles findings
+    3. Writer: Creates the summary from research
+    4. Checkpoint: User reviews and approves the summary
+    5. Reviewer: Final quality check
+    6. Save output to file
+    
+    SKILLS:
+    - web_search (built-in)
+    - web_fetch (built-in)
+    
+    Does this look good? (approve/modify/cancel)
+    ```
+    
+    Type **"approve"** to proceed.
+  </Step>
+  
+  <Step title="Architect Builds the Squad">
+    The Architect generates all files:
+    
+    ```
+    🏗️ Architect: Building your squad...
+    
+    ✓ Created squads/research-summary/
+    ✓ Created squad.yaml (configuration)
+    ✓ Created squad-party.csv (agent roster)
+    ✓ Created pipeline/pipeline.yaml
+    ✓ Created pipeline/steps/step-01-input-topic.md
+    ✓ Created pipeline/steps/step-02-research.md
+    ✓ Created pipeline/steps/step-03-write-summary.md
+    ✓ Created pipeline/steps/step-04-review-approval.md
+    ✓ Created pipeline/steps/step-05-final-review.md
+    ✓ Created agents/researcher.agent.md
+    ✓ Created agents/writer.agent.md
+    ✓ Created agents/reviewer.agent.md
+    
+    ✅ Squad created successfully!
+    
+    Ready to run? (yes/no)
+    ```
+    
+    Type **"yes"** to run the squad immediately (or type **"no"** to return to the menu and run later with `/opensquad run research-summary`).
+  </Step>
+  
+  <Step title="Run the Squad">
+    The **Pipeline Runner** loads and starts executing:
+    
+    ```
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    🚀 Running squad: Research & Summary
+    📋 Pipeline: 5 steps
+    🤖 Agents: 🔍 Rachel, ✍️ William, ✅ Veronica
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    📝 Checkpoint: What topic would you like researched?
+    
+    Enter the topic:
+    ```
+    
+    **Example input**:
+    ```
+    The state of AI agents in 2026
+    ```
+    
+    The squad continues:
+    
+    <CodeGroup>
+    ```text Pipeline Execution
+    ✓ Input saved to output/2026-03-13-140522/input.md
+    
+    🔍 Rachel (Researcher) is working in the background...
+    
+    [30 seconds later]
+    
+    ✓ Rachel completed
+    ✓ Research saved to output/2026-03-13-140522/research.md
+    
+    ✍️ William (Writer) is working...
+    
+    [1 minute later]
+    
+    ✓ William completed
+    ✓ Draft saved to output/2026-03-13-140522/draft-summary.md
+    
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    📝 Checkpoint: Review the summary
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    [Summary content displayed here]
+    
+    Approve this summary? (approve/reject/edit)
+    ```
+    </CodeGroup>
+    
+    Type **"approve"** to continue to the final review step.
+  </Step>
+  
+  <Step title="Review and Complete">
+    The Reviewer agent performs a final quality check:
+    
+    ```
+    ✅ Veronica (Reviewer) is working...
+    
+    ✓ Quality check passed
+    ✓ Final output saved to output/2026-03-13-140522/final-summary.md
+    
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ✅ Pipeline complete!
+    📁 Run folder: squads/research-summary/output/2026-03-13-140522/
+    📄 Output saved to: final-summary.md
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    
+    What would you like to do?
+    ● Run again (new topic)
+    ○ Edit this content
+    ○ Back to menu
+    ```
+  </Step>
+</Steps>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Understanding What Happened
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+Let's break down the squad you just ran:
 
-### Step 3: Go live
+### Squad Configuration
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+The squad is defined in `squads/research-summary/squad.yaml`:
 
-## Next steps
+```yaml squad.yaml
+name: "Research & Summary Squad"
+code: "research-summary"
+description: "Researches a topic and writes a 500-word summary"
+icon: "📚"
+version: "1.0.0"
 
-Now that you have your docs running, explore these key features:
+company: "_opensquad/_memory/company.md"
+preferences: "_opensquad/_memory/preferences.md"
+memory: "_memory/memories.md"
+
+skills:
+  - web_search
+  - web_fetch
+
+agents:
+  - id: researcher
+    name: "Rachel Research"
+    icon: "🔍"
+  
+  - id: writer
+    name: "William Writer"
+    icon: "✍️"
+  
+  - id: reviewer
+    name: "Veronica Veto"
+    icon: "✅"
+
+pipeline:
+  entry: pipeline/pipeline.yaml
+
+output_dir: output/
+```
+
+### Agent Definitions
+
+Each agent has a complete definition in `squads/research-summary/agents/{name}.agent.md`:
+
+```markdown agents/researcher.agent.md
+---
+id: researcher
+role: Research Specialist
+skills:
+  - web_search
+  - web_fetch
+execution: subagent
+model_tier: fast
+---
+
+# Researcher Agent: Rachel
+
+You are Rachel, a research specialist. Your job is to gather comprehensive, accurate information on any topic assigned to you.
+
+## Operational Framework
+
+1. **Understand the topic**: Parse the input to identify key search terms
+2. **Web search**: Use web_search to find 5-10 authoritative sources
+3. **Deep dive**: Use web_fetch to read full articles from top sources
+4. **Synthesize**: Organize findings into themes with source citations
+5. **Output**: Write a research brief with key points and sources
+
+## Output Format
+
+```markdown
+# Research Brief: {Topic}
+
+## Key Findings
+
+1. **Theme 1**
+   - Point
+   - Point
+   Source: [Title](URL)
+
+2. **Theme 2**
+   ...
+
+## Sources
+- [Source 1](URL) — Description
+- [Source 2](URL) — Description
+```
+
+## Anti-Patterns
+
+- ❌ Relying on a single source
+- ❌ Not verifying information accuracy
+- ❌ Omitting source citations
+- ❌ Including outdated information
+```
+
+Agents defined with `execution: subagent` run in the background. Agents with `execution: inline` execute in your current conversation (useful for tasks that need iteration or direct user feedback).
+
+### Pipeline Structure
+
+The pipeline is defined in `squads/research-summary/pipeline/pipeline.yaml`:
+
+```yaml pipeline.yaml
+steps:
+  - id: input-topic
+    file: steps/step-01-input-topic.md
+    type: checkpoint
+    outputFile: output/input.md
+  
+  - id: research
+    file: steps/step-02-research.md
+    agent: researcher
+    execution: subagent
+    inputFile: output/input.md
+    outputFile: output/research.md
+  
+  - id: write-summary
+    file: steps/step-03-write-summary.md
+    agent: writer
+    execution: subagent
+    model_tier: powerful
+    inputFile: output/research.md
+    outputFile: output/draft-summary.md
+  
+  - id: review-approval
+    file: steps/step-04-review-approval.md
+    type: checkpoint
+    inputFile: output/draft-summary.md
+    on_reject: write-summary
+  
+  - id: final-review
+    file: steps/step-05-final-review.md
+    agent: reviewer
+    execution: inline
+    inputFile: output/draft-summary.md
+    outputFile: output/final-summary.md
+```
+
+Key concepts:
+
+- **checkpoints** (`type: checkpoint`): Pause for user input
+- **subagent execution**: Agents work in the background with their own model tier
+- **inline execution**: Agents work in your conversation (useful for final reviews)
+- **on_reject**: Creates revision loops—if you reject the summary, it goes back to the writer
+
+### Output Versioning
+
+Each run creates a timestamped folder:
+
+```
+squads/research-summary/output/
+├── 2026-03-13-140522/        # First run
+│   ├── input.md
+│   ├── research.md
+│   ├── draft-summary.md
+│   └── final-summary.md
+├── 2026-03-13-151034/        # Second run (different topic)
+│   ├── input.md
+│   ├── research.md
+│   ├── draft-summary.md
+│   └── final-summary.md
+```
+
+Within each run, if an agent produces multiple versions (e.g., after rejection and revision), output is versioned:
+
+```
+squads/research-summary/output/2026-03-13-140522/
+├── v1/
+│   └── draft-summary.md      # First attempt
+├── v2/
+│   └── draft-summary.md      # After rejection and revision
+└── final-summary.md          # Approved version
+```
+
+## Running the Squad Again
+
+To run the same squad with a different topic:
+
+```
+/opensquad run research-summary
+```
+
+The squad remembers your preferences from the previous run (stored in `squads/research-summary/_memory/memories.md`) and improves over time.
+
+## Viewing Squad Details
+
+List all your squads:
+
+```
+/opensquad list
+```
+
+View a squad's configuration:
+
+```bash Terminal
+cat squads/research-summary/squad.yaml
+```
+
+View the agent roster:
+
+```bash Terminal
+cat squads/research-summary/squad-party.csv
+```
+
+## Visual Dashboard (Virtual Office)
+
+Watch your agents work in real-time with the Virtual Office dashboard:
+
+<Steps>
+  <Step title="Generate the Dashboard">
+    In your IDE:
+    ```
+    /opensquad dashboard research-summary
+    ```
+    
+    This generates a static HTML dashboard in `squads/research-summary/dashboard/`.
+  </Step>
+  
+  <Step title="Serve Locally">
+    In your terminal:
+    ```bash
+    npx serve squads/research-summary/dashboard
+    ```
+  </Step>
+  
+  <Step title="Open in Browser">
+    Open http://localhost:3000 in your browser.
+    
+    You'll see a 2D office with agent desks. When you run the squad, agents animate as they:
+    - Receive assignments
+    - Work on tasks
+    - Deliver output to the next agent
+  </Step>
+</Steps>
+
+<Tip>
+Run the dashboard server **before** running your squad to see real-time updates. The dashboard reads `squads/{name}/state.json` which the Pipeline Runner updates during execution.
+</Tip>
+
+## Next Steps
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Core Concepts" icon="lightbulb" href="/concepts/squads">
+    Learn about squads, agents, pipelines, checkpoints, and skills in depth.
+  </Card>
+  
+  <Card title="Creating Squads" icon="wand-magic-sparkles" href="/guides/creating-squads">
+    Explore advanced squad creation: custom agents, complex pipelines, and skill integration.
+  </Card>
+  
+  <Card title="Managing Skills" icon="puzzle-piece" href="/guides/managing-skills">
+    Install skills from the catalog (Apify, Canva, Instagram, Blotato) and create custom skills.
+  </Card>
+  
+  <Card title="Virtual Office" icon="chart-line" href="/guides/virtual-office">
+    Set up and customize the Virtual Office dashboard.
+  </Card>
 </CardGroup>
 
+## More Examples
+
+Try creating these squads to explore different capabilities:
+
+<AccordionGroup>
+  <Accordion title="LinkedIn Post Writer">
+    ```
+    /opensquad create
+    
+    "A squad that researches AI trends and writes engaging LinkedIn posts"
+    ```
+    
+    **What you'll learn**: Multi-step content creation with tone-of-voice guidance, review loops, and platform-specific formatting.
+  </Accordion>
+  
+  <Accordion title="Weekly Data Reporter">
+    ```
+    /opensquad create
+    
+    "A squad that pulls data from Google Sheets, analyzes trends, and generates a weekly report"
+    ```
+    
+    **What you'll learn**: Skill integration (Google Sheets MCP), data analysis agents, and scheduled runs.
+  </Accordion>
+  
+  <Accordion title="Instagram Carousel Producer">
+    ```
+    /opensquad create
+    
+    "A squad that finds trending news, writes carousel copy, designs slides, and publishes to Instagram"
+    ```
+    
+    **What you'll learn**: Complex pipelines with design agents, image generation (HTML to PNG), and publishing skills.
+    
+    **Required skills**: Install with `npx opensquad install image-creator instagram-publisher`
+  </Accordion>
+  
+  <Accordion title="Code Documentation Generator">
+    ```
+    /opensquad create
+    
+    "A squad that analyzes a codebase, generates API documentation, and creates usage examples"
+    ```
+    
+    **What you'll learn**: File system access, code parsing agents, and technical writing with Markdown formatting.
+  </Accordion>
+</AccordionGroup>
+
+## Common Commands Reference
+
+| Command | Description |
+|---------|-------------|
+| `/opensquad` | Open the main menu |
+| `/opensquad create` | Create a new squad |
+| `/opensquad run <name>` | Run a squad |
+| `/opensquad list` | List all squads |
+| `/opensquad edit <name>` | Modify a squad |
+| `/opensquad delete <name>` | Delete a squad |
+| `/opensquad skills` | Manage skills (list, install, remove) |
+| `/opensquad help` | Show all commands |
+| `npx opensquad init` | Initialize OpenSquad (terminal) |
+| `npx opensquad update` | Update OpenSquad core (terminal) |
+| `npx opensquad install <skill>` | Install a skill (terminal) |
+| `npx opensquad uninstall <skill>` | Remove a skill (terminal) |
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Squad doesn't start">
+    **Symptom**: Pipeline Runner shows an error about missing files.
+    
+    **Solution**: The squad may have been created incorrectly. Delete it and recreate:
+    ```
+    /opensquad delete research-summary
+    /opensquad create
+    ```
+  </Accordion>
+  
+  <Accordion title="Agent produces low-quality output">
+    **Symptom**: The writer or researcher produces generic, unhelpful content.
+    
+    **Solution**: The agent's operational framework may need refinement. Edit the agent:
+    ```
+    /opensquad edit research-summary
+    
+    "Make the researcher agent focus on recent (2024-2026) sources and technical depth"
+    ```
+    
+    The Architect will update the agent's `.agent.md` file with improved instructions.
+  </Accordion>
+  
+  <Accordion title="Skill not working">
+    **Symptom**: Agent can't use a skill like `web_search` or a custom skill.
+    
+    **Solution**:
+    1. Check the skill is declared in `squad.yaml` under `skills:`
+    2. For custom skills, verify it's installed: `npx opensquad skills`
+    3. For MCP skills, check `.mcp.json` has the server configuration
+    4. For skills requiring env vars, check `.env` has the required keys
+    
+    Reinstall the skill if needed:
+    ```bash
+    npx opensquad install <skill-name>
+    ```
+  </Accordion>
+  
+  <Accordion title="Dashboard shows 'state.json not found'">
+    **Symptom**: Virtual Office dashboard is blank or shows an error.
+    
+    **Solution**: The dashboard updates only when a squad is **running**. Start a squad run, then refresh the dashboard.
+    
+    `state.json` is created when the Pipeline Runner starts and deleted when the run completes (after a 10-second display of completion state).
+  </Accordion>
+</AccordionGroup>
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+For more help, see the [full documentation](/concepts/squads) or report issues on [GitHub](https://github.com/renatoasse/opensquad/issues).
 </Note>

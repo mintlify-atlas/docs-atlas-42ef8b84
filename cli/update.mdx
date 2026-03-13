@@ -1,0 +1,191 @@
+---
+title: "opensquad update"
+description: "Update OpenSquad core or specific skills"
+icon: "arrows-rotate"
+---
+
+Update OpenSquad core framework to the latest version or update a specific skill.
+
+## Syntax
+
+```bash
+# Update OpenSquad core
+npx opensquad update
+
+# Update a specific skill
+npx opensquad update <name>
+```
+
+## Arguments
+
+<ParamField path="name" type="string">
+  The name of a specific skill to update. If omitted, updates OpenSquad core.
+</ParamField>
+
+## Description
+
+The `update` command has two modes:
+
+### Core Update (no arguments)
+
+Updates OpenSquad core files to the latest version while preserving:
+- Your squads and agents
+- Memory and preferences
+- Investigations and browser sessions
+- Custom configurations
+
+### Skill Update (with skill name)
+
+Updates a single installed skill to its latest version. This is equivalent to:
+```bash
+npx opensquad skills update-one <name>
+```
+
+<Warning>
+  You must have initialized OpenSquad (`npx opensquad init`) before running update commands.
+</Warning>
+
+## Behavior
+
+### Core Update Process
+
+1. **Initialization Check** - Verifies `_opensquad/` exists
+2. **Version Detection** - Reads current and new versions
+3. **Protected Paths** - Skips updating:
+   - `_opensquad/_memory/` - Your memory and preferences
+   - `_opensquad/_investigations/` - Investigation results
+   - `agents/` - Your custom agents
+   - `squads/` - Your squads
+4. **File Updates** - Copies new core files and templates
+5. **IDE Templates** - Updates IDE-specific files based on saved preferences
+6. **New Skills** - Installs new bundled skills (non-MCP, no env vars required)
+
+### Skill Update Process
+
+1. Checks if skill is installed
+2. Downloads latest version from skill registry
+3. Overwrites existing skill files
+4. Preserves any custom configurations
+
+## Examples
+
+### Update OpenSquad Core
+
+```bash
+$ npx opensquad update
+
+  🔄 Opensquad — Update
+
+  Updating from v1.2.0 to v1.3.0
+
+  ✓ Updated: _opensquad/core/architect.js
+  ✓ Updated: _opensquad/core/runner.js
+  ✓ Updated: .github/prompts/opensquad.txt
+  ✓ Created: skills/new-skill/SKILL.md
+  ...
+
+  ✓ Updated 45 files
+  ✓ Preserved your squads, agents, and memory
+  ✓ OpenSquad updated to v1.3.0
+
+  Get the latest: https://github.com/renatoasse/opensquad
+```
+
+### Update Specific Skill
+
+```bash
+$ npx opensquad update web-scraper
+
+  Installing web-scraper
+  ✓ Skill web-scraper updated successfully
+```
+
+## Protected Paths
+
+The following directories are **never** modified during core updates:
+
+<ResponseField name="_opensquad/_memory/" type="directory">
+  User preferences, company context, and persistent memory
+</ResponseField>
+
+<ResponseField name="_opensquad/_investigations/" type="directory">
+  Sherlock investigation results and profile analyses
+</ResponseField>
+
+<ResponseField name="agents/" type="directory">
+  Your custom and installed agents
+</ResponseField>
+
+<ResponseField name="squads/" type="directory">
+  All squad definitions and their output
+</ResponseField>
+
+## Version Information
+
+OpenSquad tracks versions in `_opensquad/.opensquad-version`:
+
+```text
+1.3.0
+```
+
+The update command compares this against the bundled version in the npm package.
+
+<Note>
+  If you have a legacy installation (before version tracking), the update command will show "Updating from unknown version to v1.3.0".
+</Note>
+
+## Error Handling
+
+### Not Initialized
+
+```bash
+$ npx opensquad update
+
+  OpenSquad is not initialized in this directory.
+  Run: npx opensquad init
+```
+
+**Solution**: Initialize OpenSquad first with `npx opensquad init`
+
+### Skill Not Installed
+
+```bash
+$ npx opensquad update non-existent-skill
+
+  Skill non-existent-skill is not installed
+```
+
+**Solution**: Install the skill first with `npx opensquad install <name>`
+
+## IDE-Specific Updates
+
+The update command automatically updates templates for IDEs configured in your `_opensquad/_memory/preferences.md`:
+
+```markdown
+# Opensquad Preferences
+
+- **User Name:** John Doe
+- **Output Language:** English
+- **IDEs:** claude-code, cursor
+- **Date Format:** YYYY-MM-DD
+```
+
+Only templates for `claude-code` and `cursor` will be updated.
+
+## Frequency
+
+Recommended update frequency:
+
+- **Core updates**: Monthly or when new features are announced
+- **Skill updates**: As needed, especially for bug fixes
+- **Agent updates**: Use `npx opensquad agents update` instead
+
+<Tip>
+  Check the [GitHub releases](https://github.com/renatoasse/opensquad/releases) page to see what's new before updating.
+</Tip>
+
+## See Also
+
+- [init](/cli/init) - Initialize OpenSquad
+- [skills](/cli/skills) - Manage skills
+- [agents](/cli/agents) - Manage agents

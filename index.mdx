@@ -1,97 +1,95 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "OpenSquad"
+description: "Multi-agent orchestration framework that creates AI squads working together from your IDE"
 ---
 
-## Setting up
+<div className="flex flex-col items-center justify-center text-center py-12">
+  <div className="mb-8">
+    <h1 className="text-5xl font-bold mb-4">
+      Build AI Squads That Work Together
+    </h1>
+    <p className="text-xl text-gray-400 max-w-2xl mx-auto">
+      OpenSquad is a multi-agent orchestration framework. Describe what you need in plain language, and OpenSquad creates a team of specialized agents that collaborate automatically.
+    </p>
+  </div>
+  
+  <div className="flex gap-4 mb-12">
+    <a 
+      href="/installation" 
+      className="px-6 py-3 rounded-md font-semibold"
+      style={{backgroundColor: '#238636', color: '#ffffff'}}
+    >
+      Get Started
+    </a>
+    <a 
+      href="https://github.com/renatoasse/opensquad" 
+      className="px-6 py-3 rounded-md font-semibold border"
+      style={{backgroundColor: 'transparent', color: '#ffffff', borderColor: '#96999e', borderRadius: '6px'}}
+    >
+      View on GitHub
+    </a>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+## Key Features
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={3}>
+  <Card title="Multi-Agent Orchestration" icon="users">
+    Create squads of specialized AI agents that work together, each with a specific role and expertise.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Pipeline Execution" icon="sitemap">
+    Agents execute in sequence through a pipeline, with checkpoints for your approval at critical decision points.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Extensible Skills" icon="puzzle-piece">
+    Install and create skills to extend agent capabilities with integrations, scripts, and custom functionality.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="IDE Integration" icon="code">
+    Works seamlessly with Claude Code, Cursor, VS Code, Antigravity, and more—right from your IDE.
   </Card>
-</Columns>
+  <Card title="Visual Dashboard" icon="chart-line">
+    Monitor your agents in real-time with the Virtual Office—a 2D visual interface showing squad activity.
+  </Card>
+  <Card title="Package Management" icon="box">
+    Install, update, and manage agents and skills with simple CLI commands.
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+## Quick Start
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Install OpenSquad">
+    Initialize OpenSquad in your project with one command:
+    ```bash
+    npx opensquad init
+    ```
+  </Step>
+  <Step title="Create Your Squad">
+    Describe what you need and let the Architect design your squad:
+    ```
+    /opensquad create
+    ```
+  </Step>
+  <Step title="Run Your Squad">
+    Execute your squad and watch agents collaborate:
+    ```
+    /opensquad run <squad-name>
+    ```
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Explore the Documentation
 
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Core Concepts" icon="lightbulb" href="/concepts/squads">
+    Learn about squads, agents, pipelines, checkpoints, and skills.
+  </Card>
+  <Card title="Creating Squads" icon="wand-magic-sparkles" href="/guides/creating-squads">
+    Build your first squad and understand the creation workflow.
+  </Card>
+  <Card title="Development Guide" icon="hammer" href="/development/creating-skills">
+    Extend OpenSquad with custom skills and agents.
+  </Card>
+  <Card title="CLI Reference" icon="terminal" href="/cli/init">
+    Complete command reference for all CLI operations.
+  </Card>
+</CardGroup>

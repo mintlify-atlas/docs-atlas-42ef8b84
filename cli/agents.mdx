@@ -1,0 +1,337 @@
+---
+title: "opensquad agents"
+description: "List and manage predefined agents"
+icon: "users"
+---
+
+Manage predefined agents with list, install, remove, and update commands.
+
+## Syntax
+
+```bash
+# List all installed agents
+npx opensquad agents
+npx opensquad agents list
+
+# Install a predefined agent
+npx opensquad agents install <name>
+
+# Remove an agent
+npx opensquad agents remove <name>
+
+# Update all agents
+npx opensquad agents update
+```
+
+## Subcommands
+
+<ResponseField name="list" type="subcommand" default>
+  List all installed agents with descriptions
+</ResponseField>
+
+<ResponseField name="install" type="subcommand">
+  Install a predefined agent from the registry
+</ResponseField>
+
+<ResponseField name="remove" type="subcommand">
+  Remove an installed agent
+</ResponseField>
+
+<ResponseField name="update" type="subcommand">
+  Update all installed agents to their latest versions
+</ResponseField>
+
+## Description
+
+The `agents` command manages **predefined agents** from the OpenSquad agent registry. These are pre-built agent configurations that you can install and use in your squads.
+
+<Note>
+  This command manages predefined agents from the registry. Custom agents you create with `/opensquad create` are stored in `agents/` but not managed by this CLI.
+</Note>
+
+### Predefined vs Custom Agents
+
+<ResponseField name="Predefined Agents" type="category">
+  - Installed via `opensquad agents install`
+  - Sourced from https://github.com/renatoasse/opensquad/tree/main/agents
+  - Include persona, skills, and behavior templates
+  - Can be updated with `opensquad agents update`
+</ResponseField>
+
+<ResponseField name="Custom Agents" type="category">
+  - Created via `/opensquad create` in your IDE
+  - Stored in `agents/<name>/` directory
+  - Managed through squad YAML files
+  - Not affected by `opensquad agents` commands
+</ResponseField>
+
+## Examples
+
+### List Installed Agents
+
+```bash
+$ npx opensquad agents
+
+  Opensquad Agents
+
+  Installed agents:
+    🔬 Sherlock (investigator) - Profile analyzer and content investigator
+    🎨 Content Creator (creator) - Writes engaging content from research
+    📊 Data Analyst (analyst) - Analyzes data and generates insights
+    🛠️ DevOps Engineer (engineer) - Manages infrastructure and deployments
+
+  Browse available agents at: https://github.com/renatoasse/opensquad/tree/main/agents
+```
+
+### Install a Predefined Agent
+
+```bash
+$ npx opensquad agents install sherlock
+
+  Installing sherlock
+  ✓ Agent sherlock installed successfully
+```
+
+### Reinstall Existing Agent
+
+```bash
+$ npx opensquad agents install sherlock
+
+  Agent sherlock is already installed. Reinstall? (y/n): y
+  Installing sherlock
+  ✓ Agent sherlock reinstalled successfully
+```
+
+### Remove an Agent
+
+```bash
+$ npx opensquad agents remove sherlock
+
+  Removing sherlock
+  ✓ Agent sherlock removed successfully
+```
+
+### Update All Agents
+
+```bash
+$ npx opensquad agents update
+
+  Updating all agents
+  Installing sherlock
+  ✓ Agent sherlock updated
+  Installing content-creator
+  ✓ Agent content-creator updated
+  Installing data-analyst
+  ✓ Agent data-analyst updated
+
+  ✓ Updated 3 agents
+```
+
+## Agent Information Display
+
+When listing agents, the output shows:
+
+<ParamField path="icon" type="string">
+  Agent emoji icon (e.g., 🔬 for Sherlock)
+</ParamField>
+
+<ParamField path="name" type="string">
+  Human-readable agent name
+</ParamField>
+
+<ParamField path="category" type="enum">
+  Agent category:
+  - `investigator` - Research and analysis
+  - `creator` - Content generation
+  - `analyst` - Data analysis
+  - `engineer` - Technical implementation
+  - `coordinator` - Workflow management
+</ParamField>
+
+<ParamField path="description" type="string">
+  Brief description of agent capabilities (first sentence only)
+</ParamField>
+
+## Installed Agent Structure
+
+After installation, agent files are placed in:
+
+```
+agents/
+└── <agent-name>/
+    ├── agent.yaml            # Agent configuration
+    ├── persona.md            # Agent personality and behavior
+    ├── skills/               # Agent-specific skills (optional)
+    └── README.md             # Documentation (optional)
+```
+
+### agent.yaml Format
+
+```yaml
+name: Sherlock
+icon: 🔬
+category: investigator
+description:
+  en: Profile analyzer and content investigator
+  pt: Analisador de perfis e investigador de conteúdo
+  es: Analizador de perfiles e investigador de contenido
+skills:
+  - web-scraper
+  - content-analyzer
+persona: |
+  You are Sherlock, an expert investigator...
+```
+
+## Update Behavior
+
+The `agents update` command:
+
+1. Lists all currently installed agents
+2. For each agent:
+   - Downloads the latest version from registry
+   - Overwrites agent configuration files
+   - Preserves agent usage in squads
+3. Shows summary of updated agents
+
+<Warning>
+  Updating an agent overwrites its configuration. If you've customized a predefined agent, your changes will be lost. Consider creating a custom copy instead.
+</Warning>
+
+## Using Installed Agents
+
+After installing an agent, reference it in your squads:
+
+### Via IDE Command
+
+```
+/opensquad create
+
+> I need a squad that researches competitors and writes reports
+
+Architect: I'll create a squad with:
+- Sherlock (investigator) - Research competitors
+- Content Creator (creator) - Write the report
+```
+
+### Manual YAML Reference
+
+```yaml
+# squads/competitor-research/squad.yaml
+name: Competitor Research
+agents:
+  - name: sherlock
+    role: investigator
+  - name: content-creator
+    role: writer
+```
+
+## Error Handling
+
+### Not Initialized
+
+```bash
+$ npx opensquad agents
+
+  OpenSquad is not initialized in this directory.
+  Run: npx opensquad init
+```
+
+**Solution**: Initialize OpenSquad first with `npx opensquad init`
+
+### Agent Not Found
+
+```bash
+$ npx opensquad agents install non-existent-agent
+
+  Error: Agent non-existent-agent not found in registry
+```
+
+**Solution**: Check the agent name at https://github.com/renatoasse/opensquad/tree/main/agents
+
+### No Agents Installed
+
+```bash
+$ npx opensquad agents update
+
+  No agents installed to update
+```
+
+**Solution**: Install agents first with `npx opensquad agents install <name>`
+
+### Unknown Subcommand
+
+```bash
+$ npx opensquad agents invalid-command
+
+  Unknown command: invalid-command
+  Available commands: list, install, remove, update
+```
+
+**Solution**: Use one of the valid subcommands
+
+## Agent Registry
+
+All predefined agents are sourced from:
+
+- **Location**: https://github.com/renatoasse/opensquad/tree/main/agents
+- **Format**: Each agent is a directory with `agent.yaml` and `persona.md`
+- **Versions**: Agents track versions in their metadata
+
+### Available Agents (Examples)
+
+<CardGroup cols={2}>
+  <Card title="Sherlock" icon="magnifying-glass">
+    Expert investigator for profile analysis and content research
+  </Card>
+  <Card title="Content Creator" icon="pen-to-square">
+    Engaging content writer with brand voice awareness
+  </Card>
+  <Card title="Data Analyst" icon="chart-line">
+    Data analysis and visualization specialist
+  </Card>
+  <Card title="DevOps Engineer" icon="server">
+    Infrastructure management and deployment automation
+  </Card>
+</CardGroup>
+
+## Localized Descriptions
+
+Agent descriptions are shown in your configured language:
+
+```bash
+# English
+🔬 Sherlock (investigator) - Profile analyzer and content investigator
+
+# Português (Brasil)
+🔬 Sherlock (investigator) - Analisador de perfis e investigador de conteúdo
+
+# Español
+🔬 Sherlock (investigator) - Analizador de perfiles e investigador de contenido
+```
+
+## Confirmation Prompts
+
+When reinstalling an existing agent:
+
+```bash
+Agent sherlock is already installed. Reinstall? (y/n):
+```
+
+- Type `y` (English) or `s` (Portuguese "sim") to proceed
+- Type `n` or any other key to cancel
+
+## Custom Agents
+
+To create custom agents (not from registry):
+
+1. Use `/opensquad create` in your IDE
+2. Let the Architect design your agent
+3. Edit `agents/<name>/agent.yaml` manually
+
+Custom agents are **not** affected by `opensquad agents` commands.
+
+## See Also
+
+- [skills](/cli/skills) - Manage skills
+- [update](/cli/update) - Update OpenSquad core
+- [Creating Squads](/guides/creating-squads) - Learn about squad creation

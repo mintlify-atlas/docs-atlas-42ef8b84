@@ -1,0 +1,532 @@
+---
+title: 'IDE Setup'
+description: 'Configure OpenSquad in your preferred IDE'
+icon: 'code'
+---
+
+OpenSquad works with multiple AI-powered IDEs. Each has unique configuration requirements. This guide covers setup for all supported environments.
+
+## Supported IDEs
+
+| IDE | Status | Best For |
+|-----|--------|----------|
+| Claude Code | ✅ Available | Deep Claude integration, MCP support |
+| Antigravity | ✅ Available | Google AI workflows |
+| Codex (OpenAI) | ✅ Available | OpenAI ecosystem |
+| Open Code | ✅ Available | Open source, extensible |
+| Cursor | ✅ Available | VS Code fork with AI |
+| VS Code + Copilot | ✅ Available | GitHub Copilot users |
+
+## Initial Setup
+
+Before IDE-specific configuration:
+
+<Steps>
+  <Step title="Install Node.js">
+    OpenSquad requires Node.js 20 or higher.
+    
+    Check your version:
+    ```bash
+    node --version
+    ```
+    
+    If below v20, download from [nodejs.org](https://nodejs.org/).
+  </Step>
+
+  <Step title="Initialize OpenSquad">
+    In your project directory:
+    
+    ```bash
+    npx opensquad init
+    ```
+    
+    Follow the prompts:
+    - **Language:** Choose your preferred output language
+    - **Name:** Your name (saved to preferences)
+    - **IDE:** Select your IDE(s) — multiple selections allowed
+    
+    <Note>
+      The init command installs IDE-specific configuration files automatically.
+    </Note>
+  </Step>
+
+  <Step title="Restart Your IDE">
+    Close and reopen your IDE to load the new configuration.
+  </Step>
+</Steps>
+
+## IDE-Specific Configuration
+
+<Tabs>
+  <Tab title="Claude Code">
+    ### Configuration Files
+    
+    ```
+    .
+    ├── .mcp.json                          # MCP server config
+    ├── CLAUDE.md                           # Project instructions
+    └── .claude/
+        └── skills/
+            └── opensquad/
+                └── SKILL.md                # OpenSquad skill
+    ```
+    
+    ### MCP Setup
+    
+    OpenSquad uses a persistent Playwright browser for social media automation.
+    
+    **IMPORTANT:** Disable the native Claude Code Playwright plugin to avoid conflicts.
+    
+    `.mcp.json`:
+    ```json
+    {
+      "mcpServers": {
+        "playwright": {
+          "command": "npx",
+          "args": [
+            "@playwright/mcp@latest",
+            "--config",
+            "_opensquad/config/playwright.config.json"
+          ]
+        }
+      }
+    }
+    ```
+    
+    ### Install Playwright Browsers
+    
+    ```bash
+    npx playwright install chromium
+    ```
+    
+    ### Using OpenSquad
+    
+    In Claude Code, type:
+    ```
+    /opensquad
+    ```
+    
+    The OpenSquad skill activates, showing the main menu with `AskUserQuestion` UI.
+  </Tab>
+  
+  <Tab title="Antigravity">
+    ### Configuration Files
+    
+    ```
+    .
+    ├── .antigravity/
+    │   └── rules.md                        # Global rules
+    └── .agent/
+        └── workflows/
+            └── opensquad.md                # OpenSquad workflow
+    ```
+    
+    ### Rules Configuration
+    
+    `.antigravity/rules.md` contains project-wide instructions that Antigravity loads automatically.
+    
+    OpenSquad instructions are injected here during `npx opensquad init`.
+    
+    ### Environment Notes
+    
+    Antigravity doesn't support background subagents. All tasks execute **inline and sequentially**.
+    
+    When the Architect asks to run parallel tasks, OpenSquad:
+    1. Informs you tasks will run one at a time
+    2. Executes each task sequentially
+    3. Shows progress for each
+    
+    ### Using OpenSquad
+    
+    In Antigravity, type:
+    ```
+    /opensquad
+    ```
+    
+    The system presents a numbered menu. Reply with the option number.
+  </Tab>
+  
+  <Tab title="Codex (OpenAI)">
+    ### Configuration Files
+    
+    ```
+    .
+    ├── AGENTS.md                           # Global agent context
+    └── .agents/
+        └── skills/
+            └── opensquad/
+                └── SKILL.md                # OpenSquad skill
+    ```
+    
+    ### Agent Context
+    
+    Codex loads `AGENTS.md` globally. OpenSquad instructions are added here during init.
+    
+    ### Using OpenSquad
+    
+    In Codex, invoke the skill:
+    ```
+    @opensquad
+    ```
+    
+    Or type:
+    ```
+    /opensquad
+    ```
+    
+    The skill activates and presents the main menu.
+  </Tab>
+  
+  <Tab title="Open Code">
+    ### Configuration Files
+    
+    ```
+    .
+    ├── .opencode/
+    │   └── skills/
+    │       └── opensquad/
+    │           └── SKILL.md                # OpenSquad skill
+    └── OPENCODE.md                         # Project instructions
+    ```
+    
+    ### Skill Installation
+    
+    OpenSquad is installed as a standard Open Code skill during init.
+    
+    ### Using OpenSquad
+    
+    In Open Code, type:
+    ```
+    /opensquad
+    ```
+    
+    The skill activates and displays the main menu.
+  </Tab>
+  
+  <Tab title="Cursor">
+    ### Configuration Files
+    
+    ```
+    .
+    ├── .cursor/
+    │   ├── mcp.json                        # MCP config
+    │   └── rules/
+    │       └── opensquad.mdc               # Cursor rules
+    └── .cursorignore                       # Ignore patterns
+    ```
+    
+    ### MCP Configuration
+    
+    `.cursor/mcp.json`:
+    ```json
+    {
+      "mcpServers": {
+        "playwright": {
+          "command": "npx",
+          "args": [
+            "@playwright/mcp@latest",
+            "--config",
+            "_opensquad/config/playwright.config.json"
+          ]
+        }
+      }
+    }
+    ```
+    
+    ### Cursor Rules
+    
+    `.cursor/rules/opensquad.mdc` contains OpenSquad instructions for Cursor's AI.
+    
+    ### Using OpenSquad
+    
+    In Cursor, type:
+    ```
+    /opensquad
+    ```
+    
+    The system loads OpenSquad context and presents the main menu.
+  </Tab>
+  
+  <Tab title="VS Code + Copilot">
+    ### Configuration Files
+    
+    ```
+    .
+    ├── .vscode/
+    │   ├── settings.json                   # VS Code settings
+    │   └── mcp.json                        # MCP config
+    └── .github/
+        └── prompts/
+            └── opensquad.prompt.md         # GitHub Copilot prompt
+    ```
+    
+    ### Settings Configuration
+    
+    `.vscode/settings.json`:
+    ```json
+    {
+      "chat.promptFilesLocations": [
+        ".github/prompts"
+      ]
+    }
+    ```
+    
+    This tells Copilot to load prompts from `.github/prompts/`.
+    
+    ### MCP Configuration
+    
+    `.vscode/mcp.json`:
+    ```json
+    {
+      "servers": {
+        "playwright": {
+          "command": "npx",
+          "args": [
+            "@playwright/mcp@latest",
+            "--config",
+            "_opensquad/config/playwright.config.json"
+          ]
+        }
+      }
+    }
+    ```
+    
+    ### Using OpenSquad
+    
+    In VS Code, open GitHub Copilot Chat and type:
+    ```
+    @opensquad
+    ```
+    
+    Or reference the prompt file:
+    ```
+    #file:.github/prompts/opensquad.prompt.md
+    ```
+  </Tab>
+</Tabs>
+
+## Post-Setup Configuration
+
+### Company Profile
+
+On first use, OpenSquad runs onboarding:
+
+```
+/opensquad
+```
+
+1. **Name:** Your name
+2. **Language:** Preferred output language
+3. **Company:** Name/description and website
+4. **Research:** OpenSquad fetches your website and analyzes:
+   - Company description and sector
+   - Target audience
+   - Products/services
+   - Tone of voice
+   - Social media profiles
+
+5. **Confirmation:** Review and approve the profile
+
+This context is saved to `_opensquad/_memory/company.md` and loaded for every squad run.
+
+### Environment Variables
+
+If using API-based skills, create `.env`:
+
+```bash
+# .env
+OPENAI_API_KEY=sk-...
+INSTAGRAM_ACCESS_TOKEN=...
+GOOGLE_SHEETS_API_KEY=...
+```
+
+Add to `.gitignore`:
+
+```
+.env
+_opensquad/_browser_profile/
+```
+
+### Browser Sessions
+
+OpenSquad saves browser sessions in `_opensquad/_browser_profile/`:
+
+- First social media access: log in manually once
+- Subsequent runs: reuse saved session
+- Sessions persist across restarts
+
+**Privacy:** Browser profiles are local and gitignored.
+
+## Verifying Installation
+
+<Steps>
+  <Step title="Check Configuration Files">
+    ```bash
+    ls -la _opensquad/
+    ```
+    
+    You should see:
+    ```
+    _opensquad/
+    ├── core/                # Core system files
+    ├── _memory/
+    │   ├── company.md       # Company context
+    │   └── preferences.md   # User preferences
+    ├── config/
+    │   └── playwright.config.json
+    └── _browser_profile/    # Browser sessions
+    ```
+  </Step>
+
+  <Step title="Test the Command">
+    In your IDE:
+    ```
+    /opensquad help
+    ```
+    
+    You should see the help text with all available commands.
+  </Step>
+
+  <Step title="Create a Test Squad">
+    ```
+    /opensquad create "Test squad that says hello"
+    ```
+    
+    The Architect should respond and guide you through creation.
+  </Step>
+</Steps>
+
+## Updating OpenSquad
+
+Update to the latest version:
+
+```bash
+npx opensquad update
+```
+
+This updates:
+- Core system files in `_opensquad/core/`
+- All installed skills
+- IDE configuration templates
+
+<Warning>
+  Custom modifications to core files are overwritten. Back up changes before updating.
+</Warning>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="/opensquad command not recognized">
+    **Cause:** IDE hasn't loaded the configuration.
+    
+    **Solution:**
+    1. Restart your IDE completely
+    2. Verify config files exist:
+       - Claude Code: `.claude/skills/opensquad/SKILL.md`
+       - Cursor: `.cursor/rules/opensquad.mdc`
+       - VS Code: `.github/prompts/opensquad.prompt.md`
+    3. Reinitialize: `npx opensquad init`
+  </Accordion>
+  
+  <Accordion title="MCP servers not connecting">
+    **Cause:** MCP configuration missing or malformed.
+    
+    **Solution:**
+    1. Check `.mcp.json` exists and has valid JSON
+    2. Install Playwright: `npx playwright install chromium`
+    3. Test manually: `npx @playwright/mcp@latest --help`
+    4. Restart IDE after config changes
+  </Accordion>
+  
+  <Accordion title="Company context not loading">
+    **Cause:** Onboarding was skipped or company.md is empty.
+    
+    **Solution:**
+    1. Check file exists: `cat _opensquad/_memory/company.md`
+    2. If empty, run onboarding: `/opensquad edit-company`
+    3. If missing, reinitialize: `npx opensquad init`
+  </Accordion>
+  
+  <Accordion title="Skills not found">
+    **Cause:** Skills folder not created or skills not installed.
+    
+    **Solution:**
+    1. Check folder exists: `ls skills/`
+    2. List installed: `npx opensquad skills`
+    3. Reinstall: `npx opensquad update`
+  </Accordion>
+</AccordionGroup>
+
+## IDE Comparison
+
+<Tabs>
+  <Tab title="Features">
+    | Feature | Claude Code | Antigravity | Codex | Open Code | Cursor | VS Code |
+    |---------|-------------|-------------|-------|-----------|--------|----------|
+    | MCP Support | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+    | Background Subagents | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+    | Interactive Menus | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+    | Persistent Sessions | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+  </Tab>
+  
+  <Tab title="Performance">
+    | IDE | Startup Time | Execution Speed | Memory Usage |
+    |-----|--------------|-----------------|---------------|
+    | Claude Code | Fast | Fast | Low |
+    | Antigravity | Medium | Medium | Medium |
+    | Codex | Fast | Fast | Low |
+    | Open Code | Fast | Fast | Low |
+    | Cursor | Medium | Fast | Medium |
+    | VS Code + Copilot | Medium | Medium | Medium |
+  </Tab>
+</Tabs>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use Version Control">
+    Commit OpenSquad config to git:
+    
+    ```bash
+    git add _opensquad/core/ .claude/ .mcp.json CLAUDE.md
+    git commit -m "Add OpenSquad configuration"
+    ```
+    
+    But ignore:
+    - `_opensquad/_memory/` (personal preferences)
+    - `_opensquad/_browser_profile/` (browser sessions)
+    - `.env` (API keys)
+  </Accordion>
+  
+  <Accordion title="Share Configuration with Team">
+    IDE configs are portable — team members can:
+    
+    ```bash
+    git clone <your-repo>
+    npx opensquad init
+    ```
+    
+    They'll have the same squads, skills, and setup.
+  </Accordion>
+  
+  <Accordion title="Keep OpenSquad Updated">
+    Run monthly:
+    
+    ```bash
+    npx opensquad update
+    ```
+    
+    New features, bug fixes, and skill improvements are released regularly.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Creating Squads" icon="wand-magic-sparkles" href="/guides/creating-squads">
+    Build your first AI agent team
+  </Card>
+  <Card title="Managing Skills" icon="puzzle-piece" href="/guides/managing-skills">
+    Install integrations and capabilities
+  </Card>
+</CardGroup>

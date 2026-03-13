@@ -1,0 +1,420 @@
+---
+title: "Installation"
+description: "Install OpenSquad and configure your development environment"
+---
+
+## Prerequisites
+
+Before installing OpenSquad, ensure you have:
+
+<CardGroup cols={2}>
+  <Card title="Node.js 20+" icon="node-js">
+    OpenSquad requires Node.js version 20 or higher. Check your version with `node --version`.
+  </Card>
+  <Card title="Supported IDE" icon="code">
+    One of: Claude Code, Cursor, VS Code with Copilot, Antigravity, or Codex (OpenAI).
+  </Card>
+</CardGroup>
+
+<Tip>
+**Don't have Node.js 20+?** Download it from [nodejs.org](https://nodejs.org/) or use a version manager like [nvm](https://github.com/nvm-sh/nvm):
+
+```bash
+nvm install 20
+nvm use 20
+```
+</Tip>
+
+## Installation
+
+### Initialize OpenSquad
+
+Run the initialization command in your project directory:
+
+```bash
+npx opensquad init
+```
+
+This command will:
+
+1. **Ask for your preferred language** (English, Português, or Español)
+2. **Ask which IDEs you use** (select all that apply)
+3. **Ask for your name** (used in agent communications)
+4. **Install core files** to `_opensquad/` directory
+5. **Install default skills** from the catalog
+6. **Install dependencies** for the dashboard and Playwright browsers
+7. **Configure IDE integration files** for your selected IDEs
+
+<CodeGroup>
+```bash Terminal Output (English)
+🟢 Opensquad — Setup
+
+  What language do you prefer for outputs?
+  ❯ English
+    Português (Brasil)
+    Español
+
+  Welcome to Opensquad!
+
+  What's your name? John
+
+  Which IDEs do you use?
+  ◉ Claude Code
+  ◯ Cursor
+  ◯ VS Code + Copilot
+  ◯ Antigravity
+  ◯ Codex (OpenAI)
+
+  ✓ Created file: _opensquad/core/runner.pipeline.md
+  ✓ Created file: _opensquad/core/skills.engine.md
+  ✓ Created file: skills/apify/SKILL.md
+  ✓ Created file: skills/canva/SKILL.md
+  ✓ Created file: skills/image-creator/SKILL.md
+  ...
+
+  Installing dependencies...
+  Installing dashboard dependencies...
+  Installing Playwright browsers...
+
+  ✅ Setup complete!
+
+  Next steps:
+  1. Open your project in Claude Code
+  2. Type /opensquad to start
+  3. Create your first squad!
+```
+
+```bash Terminal Output (Português)
+🟢 Opensquad — Configuração
+
+  Qual idioma você prefere para as saídas?
+    English
+  ❯ Português (Brasil)
+    Español
+
+  Bem-vindo ao Opensquad!
+
+  Qual é o seu nome? João
+
+  Quais IDEs você usa?
+  ◉ Claude Code
+  ◯ Cursor
+  ◯ VS Code + Copilot
+  ◯ Antigravity
+  ◯ Codex (OpenAI)
+
+  ✓ Arquivo criado: _opensquad/core/runner.pipeline.md
+  ✓ Arquivo criado: _opensquad/core/skills.engine.md
+  ✓ Arquivo criado: skills/apify/SKILL.md
+  ...
+
+  Instalando dependências...
+  Instalando dependências do dashboard...
+  Instalando navegadores Playwright...
+
+  ✅ Configuração concluída!
+
+  Próximos passos:
+  1. Abra seu projeto no Claude Code
+  2. Digite /opensquad para começar
+  3. Crie seu primeiro squad!
+```
+</CodeGroup>
+
+### What Gets Installed
+
+The initialization creates the following structure in your project:
+
+```
+your-project/
+├── _opensquad/              # Core OpenSquad files (do not modify)
+│   ├── core/
+│   │   ├── runner.pipeline.md
+│   │   ├── skills.engine.md
+│   │   └── best-practices/
+│   ├── _memory/
+│   │   ├── company.md       # Your company profile
+│   │   └── preferences.md   # User preferences
+│   └── _browser_profile/    # Persistent browser sessions (gitignored)
+├── skills/                  # Installed skills
+│   ├── apify/
+│   ├── canva/
+│   ├── instagram-publisher/
+│   ├── image-creator/
+│   └── ...
+├── squads/                  # Your squads (created when you make your first squad)
+├── dashboard/               # Virtual Office dashboard source
+├── .claude/                 # Claude Code configuration (if selected)
+├── .github/prompts/         # VS Code Copilot configuration (if selected)
+├── .mcp.json               # MCP server configuration
+├── package.json            # Node.js dependencies
+└── README.md               # Project documentation
+```
+
+<Warning>
+**Do not manually edit files in `_opensquad/core/`**. These files are overwritten when you run `npx opensquad update`. 
+
+If you need to customize agent behavior or pipeline logic, do so in your squad-specific files under `squads/{name}/`.
+</Warning>
+
+## IDE-Specific Setup
+
+After initialization, follow the setup steps for your IDE:
+
+<Tabs>
+  <Tab title="Claude Code">
+    ### Claude Code Setup
+    
+    OpenSquad is ready to use in Claude Code immediately after initialization.
+    
+    **Verification:**
+    
+    1. Open your project in Claude Code
+    2. Type `/opensquad` in the chat
+    3. You should see the main menu
+    
+    **Configuration files created:**
+    
+    - `.claude/skills/opensquad/SKILL.md` - OpenSquad skill definition
+    - `CLAUDE.md` - Project instructions for Claude
+    - `.mcp.json` - MCP server configuration
+    
+    <Note>
+    **Important**: Disable the native Claude Code Playwright plugin if you plan to use skills that require browser automation. OpenSquad uses its own `@playwright/mcp` server configured in `.mcp.json`.
+    </Note>
+  </Tab>
+  
+  <Tab title="Cursor">
+    ### Cursor Setup
+    
+    After initialization, add the OpenSquad workflow to Cursor:
+    
+    1. Open your project in Cursor
+    2. Open Settings (Cmd/Ctrl + ,)
+    3. Go to **Cursor Tab** → **Rules for AI**
+    4. Add a new rule file: `.cursor/rules.md`
+    
+    The initialization already created this file—Cursor will load it automatically.
+    
+    **Usage:**
+    
+    Type `/opensquad` in the Cursor chat to start.
+  </Tab>
+  
+  <Tab title="VS Code + Copilot">
+    ### VS Code with GitHub Copilot Setup
+    
+    After initialization:
+    
+    1. Open your project in VS Code
+    2. Ensure GitHub Copilot extension is installed and active
+    3. Open Settings (Cmd/Ctrl + ,)
+    4. Search for `chat.promptFilesLocations`
+    5. Verify `.github/prompts` is in the list (initialization adds this automatically)
+    
+    **Configuration files created:**
+    
+    - `.github/prompts/opensquad.prompt.md` - OpenSquad prompt
+    - `.vscode/settings.json` - VS Code settings (merged if file exists)
+    
+    **Usage:**
+    
+    1. Open GitHub Copilot Chat (Cmd/Ctrl + Shift + I)
+    2. Type `@workspace /opensquad` to start
+  </Tab>
+  
+  <Tab title="Antigravity">
+    ### Antigravity Setup
+    
+    OpenSquad integrates with Antigravity through workflow files:
+    
+    1. Open your project in Antigravity
+    2. Initialization created `.antigravity/rules.md` and `.agent/workflows/opensquad.md`
+    3. Antigravity loads these automatically
+    
+    **Usage:**
+    
+    Type `/opensquad` in the Antigravity chat.
+  </Tab>
+  
+  <Tab title="Codex (OpenAI)">
+    ### Codex Setup
+    
+    After initialization:
+    
+    1. Open your project in Codex
+    2. Initialization created `AGENTS.md` and `.agents/skills/opensquad/SKILL.md`
+    3. Codex loads these automatically
+    
+    **Usage:**
+    
+    Type `/opensquad` in the Codex interface.
+  </Tab>
+</Tabs>
+
+## Updating OpenSquad
+
+To update the OpenSquad core framework to the latest version:
+
+```bash
+npx opensquad update
+```
+
+This updates:
+- Core files in `_opensquad/core/`
+- IDE integration files
+- Dashboard source
+
+<Note>
+Your squads, company profile, and preferences are **not** affected by updates. Only core framework files are updated.
+</Note>
+
+### Updating Skills
+
+To update a specific skill:
+
+```bash
+npx opensquad update <skill-name>
+```
+
+To update all installed skills:
+
+```bash
+npx opensquad skills update
+```
+
+## Environment Variables
+
+Some skills require API keys or authentication tokens. Create a `.env` file in your project root:
+
+```bash .env
+# Apify Web Scraper
+APIFY_TOKEN=your_apify_token_here
+
+# Instagram Publisher
+INSTAGRAM_ACCESS_TOKEN=your_instagram_token
+INSTAGRAM_USER_ID=your_user_id
+IMGBB_API_KEY=your_imgbb_key
+
+# Blotato (multi-platform publishing)
+BLOTATO_API_KEY=your_blotato_key
+
+# Canva (uses OAuth, no env var needed)
+```
+
+<Warning>
+**Never commit `.env` to version control**. The initialization adds `.env` to `.gitignore` automatically.
+</Warning>
+
+Check which skills need environment variables:
+
+```bash
+npx opensquad skills
+```
+
+This lists all installed skills and shows which environment variables are configured (✅) or missing (⚠️).
+
+## Verification
+
+Verify your installation is working:
+
+<Steps>
+  <Step title="Check OpenSquad is available">
+    In your IDE, type `/opensquad` and press Enter. You should see the main menu.
+  </Step>
+  
+  <Step title="Check company profile">
+    If this is your first time running OpenSquad, it will trigger the onboarding flow and ask about your company. This creates `_opensquad/_memory/company.md`.
+  </Step>
+  
+  <Step title="List installed skills">
+    Run `npx opensquad skills` in your terminal. You should see a list of installed skills.
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Command not found: npx">
+    **Solution**: Install Node.js 20+ from [nodejs.org](https://nodejs.org/).
+    
+    Verify installation:
+    ```bash
+    node --version  # Should show v20.x.x or higher
+    npm --version   # Should show 10.x.x or higher
+    ```
+  </Accordion>
+  
+  <Accordion title="/opensquad command not working in IDE">
+    **Claude Code**: Ensure `.claude/skills/opensquad/SKILL.md` exists. Try reloading the window (Cmd/Ctrl + R).
+    
+    **VS Code + Copilot**: Ensure `chat.promptFilesLocations` includes `.github/prompts`. Restart VS Code.
+    
+    **Cursor**: Ensure `.cursor/rules.md` exists. Restart Cursor.
+    
+    **If the file exists but still doesn't work**: Run `npx opensquad init` again—it will skip existing files and only create missing ones.
+  </Accordion>
+  
+  <Accordion title="Skill installation fails">
+    **Symptom**: `npx opensquad install <skill>` fails with a network error.
+    
+    **Solution**: Check your internet connection. Skills are fetched from GitHub:
+    ```
+    https://raw.githubusercontent.com/renatoasse/opensquad/main/skills/<name>/SKILL.md
+    ```
+    
+    If GitHub is accessible but the skill doesn't exist, you'll see "Skill not found in catalog".
+  </Accordion>
+  
+  <Accordion title="MCP server not starting">
+    **Symptom**: Skills like Apify, Canva, or Blotato fail with "MCP server not configured".
+    
+    **Solution**:
+    
+    1. Check `.mcp.json` exists and contains the skill's server configuration
+    2. Verify environment variables are set in `.env` (if required)
+    3. Restart your IDE to reload the MCP configuration
+    4. For Claude Code specifically, ensure the native Playwright plugin is disabled if you're using `@playwright/mcp`
+  </Accordion>
+  
+  <Accordion title="Playwright browsers not installed">
+    **Symptom**: Skills that use browser automation fail with "Chromium not found".
+    
+    **Solution**: Install Playwright browsers manually:
+    ```bash
+    npx playwright install chromium
+    ```
+    
+    This is automatically run during `npx opensquad init`, but may need to be re-run if you delete `node_modules/`.
+  </Accordion>
+</AccordionGroup>
+
+## Re-initializing OpenSquad
+
+If you need to reconfigure OpenSquad (change language, add new IDEs, etc.):
+
+```bash
+npx opensquad init
+```
+
+The command detects existing installations and:
+
+- Asks if you want to change language or IDE preferences
+- Skips files that already exist (won't overwrite your squads or company profile)
+- Updates core files to the latest version
+- Adds any missing configuration files
+
+<Tip>
+You can also edit `_opensquad/_memory/preferences.md` manually to change your language or other preferences.
+</Tip>
+
+## What's Next?
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Create and run your first squad
+  </Card>
+  <Card title="Core Concepts" icon="lightbulb" href="/concepts/squads">
+    Learn about squads, agents, pipelines, and skills
+  </Card>
+</CardGroup>

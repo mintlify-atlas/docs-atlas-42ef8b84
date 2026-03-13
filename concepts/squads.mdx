@@ -1,0 +1,247 @@
+---
+title: Squads
+description: Learn what squads are, how they work, and their structure in OpenSquad
+---
+
+## What is a Squad?
+
+A **squad** is a self-contained team of specialized AI agents working together to accomplish a specific goal. Think of it as a mini-organization where each agent has a defined role, expertise, and set of responsibilities.
+
+Squads are the core organizational unit in OpenSquad. Each squad is designed for a particular workflow—like creating Instagram carousels, analyzing data, generating blog posts, or managing customer communications.
+
+## Squad Structure
+
+Every squad consists of several key components:
+
+### Directory Layout
+
+```plaintext
+squads/
+  {squad-name}/
+    squad.yaml              # Squad definition and metadata
+    squad-party.csv         # Agent roster with personas
+    agents/                 # Agent definitions
+      {agent-id}.agent.md   # Individual agent files
+      {agent-id}/
+        tasks/              # Task files for task-based agents
+          task-one.md
+          task-two.md
+    pipeline/               # Execution workflow
+      pipeline.yaml         # Pipeline entry point
+      steps/                # Step-by-step instructions
+        step-01-*.md
+        step-02-*.md
+      data/                 # Reference materials
+        research-brief.md
+        domain-framework.md
+        quality-criteria.md
+        tone-of-voice.md
+    _memory/                # Squad memory
+      memories.md           # Learned preferences and outcomes
+    _investigations/        # Content analysis (optional)
+      {username}/
+        raw-content.md
+        pattern-analysis.md
+    output/                 # Generated content
+      {run-id}/             # Timestamped execution runs
+        v1/                 # Versioned outputs
+```
+
+### Squad Definition File
+
+The `squad.yaml` file contains the squad's metadata and configuration:
+
+```yaml
+name: "Content Factory"
+code: "content-factory"
+description: |
+  Creates high-quality blog posts with research,
+  writing, and review workflow.
+icon: "📝"
+version: "1.0.0"
+mode: "alta-performance"
+
+target_audience: "Marketing professionals"
+platform: "Blog"
+performance_mode: "alta-performance"
+
+skills:
+  - web_search
+  - web_fetch
+  - apify
+
+data:
+  - pipeline/data/research-brief.md
+  - pipeline/data/domain-framework.md
+  - pipeline/data/quality-criteria.md
+
+agents:
+  - id: researcher
+    name: "Rita Research"
+    icon: "🔍"
+  - id: writer
+    name: "William Writer"
+    icon: "✍️"
+  - id: reviewer
+    name: "Roger Review"
+    icon: "✅"
+
+pipeline:
+  entry: pipeline/pipeline.yaml
+```
+
+## How Squads Work
+
+### 1. Squad Creation
+
+Squads are created through the **Architect** agent using the `/opensquad create` command. The creation process involves:
+
+1. **Discovery**: The Architect asks 3-4 questions to understand your goals
+2. **Research**: Domain knowledge is gathered through web research
+3. **Investigation** (optional): Real content from reference profiles can be analyzed
+4. **Design**: Agents and pipeline are designed based on your needs
+5. **Build**: All files are generated automatically
+
+<Note>
+The Architect uses a deep research phase to ensure agents have real domain expertise, not just generic instructions.
+</Note>
+
+### 2. Squad Execution
+
+When you run a squad with `/opensquad run {name}`, the **Pipeline Runner** executes the workflow:
+
+```plaintext
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚀 Running squad: content-factory
+📋 Pipeline: 7 steps
+🤖 Agents: 🔍 Rita Research, ✍️ William Writer, ✅ Roger Review
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+- Each step executes in sequence
+- Agents hand off work to each other
+- Checkpoints pause for your input/approval
+- Output is versioned and timestamped
+
+### 3. Memory and Learning
+
+Squads maintain memory in `_memory/memories.md`:
+
+- User preferences (tone, style, rejected content patterns)
+- Review outcomes (what was approved/rejected)
+- Performance insights (which approaches work best)
+
+This memory is loaded on every squad run, making the squad smarter over time.
+
+## Performance Modes
+
+Squads support two performance modes:
+
+### Alta Performance (High Performance)
+
+- **Pipeline**: Complete with deep analysis, multiple optimization passes
+- **Agents**: 3-5 tasks per agent, dedicated optimization tasks
+- **Review**: Full review with separate scoring and feedback
+- **Token Cost**: Higher due to multiple optimization passes
+- **Use When**: Quality is paramount, producing premium content
+
+### Econômico (Economic)
+
+- **Pipeline**: Streamlined with basic analysis, single-pass creation
+- **Agents**: 1-2 tasks per agent, optimization embedded in creation
+- **Review**: Lightweight single-pass review
+- **Token Cost**: Reduced through fewer optimization steps
+- **Use When**: Speed matters, good quality is sufficient
+
+## Squad Types
+
+Common squad patterns include:
+
+### Content Creation Squads
+
+- **Purpose**: Generate content for specific platforms
+- **Pattern**: Researcher → Creator(s) → Reviewer
+- **Checkpoints**: Research focus, content approval, final approval
+- **Example**: Instagram carousel factory, blog post generator
+
+### Data Analysis Squads
+
+- **Purpose**: Process and analyze data, generate insights
+- **Pattern**: Data loader → Analyst → Report writer → Reviewer
+- **Example**: Sales data analyzer, customer feedback processor
+
+### Automation Squads
+
+- **Purpose**: Execute recurring workflows
+- **Pattern**: Monitor → Process → Execute → Notify
+- **Example**: Social media scheduler, email campaign manager
+
+## Company Context Integration
+
+Every squad automatically loads company context from `_opensquad/_memory/company.md`:
+
+- Company name and industry
+- Brand voice and values
+- Target audience
+- Key messaging
+
+This ensures all squad output is aligned with your brand, without needing to specify it each time.
+
+<Tip>
+Update your company context once, and all squads inherit it automatically.
+</Tip>
+
+## Skill Integration
+
+Squads can use **skills** to extend their capabilities:
+
+```yaml
+skills:
+  - web_search          # Native: web searching
+  - web_fetch           # Native: fetch web pages
+  - apify               # Installed: web scraping
+  - canva               # Installed: design creation
+  - instagram-publisher # Installed: post publishing
+```
+
+Skills are discovered and offered during squad creation, or can be added later.
+
+## Investigation-Enriched Squads
+
+When you provide reference profiles during squad creation, the **Sherlock** investigator extracts real content patterns:
+
+```yaml
+investigation:
+  enriched: true
+  profiles_analyzed: 3
+  date: 2026-03-03
+  dir: squads/{code}/_investigations
+```
+
+Investigation-enriched squads have:
+
+- **Real examples** from high-performing content
+- **Evidence-based quality criteria** calibrated with actual metrics
+- **Pattern-informed frameworks** based on what works in practice
+- **Vocabulary signatures** from successful creators
+
+<Note>
+Investigation data takes priority over generic web research when both are available.
+</Note>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Agents" icon="users" href="/concepts/agents">
+    Learn about specialized agents and their roles
+  </Card>
+  <Card title="Pipelines" icon="diagram-project" href="/concepts/pipelines">
+    Understand how pipeline execution works
+  </Card>
+  <Card title="Checkpoints" icon="circle-pause" href="/concepts/checkpoints">
+    See how user approval gates work
+  </Card>
+  <Card title="Skills" icon="puzzle-piece" href="/concepts/skills">
+    Explore the skills system
+  </Card>
+</CardGroup>

@@ -1,0 +1,639 @@
+---
+title: Skills
+description: Learn about the skills system, what skills are, the skill catalog, and how skills extend agent capabilities in OpenSquad
+---
+
+## What is a Skill?
+
+A **skill** is an integration or capability that extends what agents can do. Skills connect agents to external tools, services, APIs, or provide specialized behavioral instructions.
+
+Skills enable agents to:
+- **Scrape websites** (Apify)
+- **Create designs** (Canva)
+- **Publish content** (Instagram, Blotato)
+- **Generate images** (Image Creator)
+- **Follow best practices** (SEO Guidelines, Copywriting Framework)
+
+## Skill Types
+
+Skills come in four types:
+
+### MCP (Model Context Protocol)
+
+```yaml
+type: mcp
+mcp:
+  server_name: apify
+  command: npx
+  args: ["-y", "@apify/mcp-server"]
+  transport: stdio
+env:
+  - APIFY_TOKEN
+```
+
+- **Connects to**: External MCP server (stdio or HTTP transport)
+- **Configuration**: Added to `.claude/settings.local.json`
+- **Use when**: Integrating with APIs, cloud services, or tools with MCP support
+- **Examples**: Apify (web scraping), Canva (design), Blotato (publishing)
+
+### Script
+
+```yaml
+type: script
+script:
+  path: scripts/publish.js
+  runtime: node
+  dependencies:
+    - axios
+    - form-data
+env:
+  - INSTAGRAM_ACCESS_TOKEN
+  - INSTAGRAM_USER_ID
+```
+
+- **Runs**: Local script (Node.js, Python, Bash)
+- **Dependencies**: Automatically installed via npm/pip
+- **Use when**: Custom logic, local file processing, API clients
+- **Examples**: Instagram Publisher (Graph API), Image Optimizer (ffmpeg)
+
+### Hybrid
+
+```yaml
+type: hybrid
+mcp:
+  server_name: image-fetcher
+  command: npx
+  args: ["-y", "@playwright/mcp-server"]
+script:
+  path: scripts/optimize.js
+  runtime: node
+```
+
+- **Combines**: MCP server + local script
+- **Use when**: Need both API access and local processing
+- **Example**: Image Fetcher (Playwright for screenshots + local download script)
+
+### Prompt
+
+```yaml
+type: prompt
+categories:
+  - content
+  - seo
+```
+
+- **Provides**: Behavioral instructions only (no external integration)
+- **Use when**: Adding domain knowledge, frameworks, best practices
+- **Examples**: SEO Guidelines, Copywriting Framework, Review Checklist
+
+## Skill Structure
+
+### Skill Directory
+
+```plaintext
+skills/
+  apify/
+    SKILL.md           # Skill definition (YAML + Markdown)
+  canva/
+    SKILL.md
+  instagram-publisher/
+    SKILL.md
+    scripts/           # Scripts for script-type skills
+      publish.js
+    references/        # Additional reference files
+      api-docs.md
+```
+
+### SKILL.md Format
+
+Every skill is defined by a single `SKILL.md` file:
+
+```yaml
+---
+name: "Apify Web Scraper"
+description: |
+  Extract structured data from any website using pre-built Actors.
+  Access web scraping, browser automation, and data extraction.
+type: mcp
+version: "1.0.0"
+mcp:
+  server_name: apify
+  command: npx
+  args: ["-y", "@apify/mcp-server"]
+  transport: stdio
+env:
+  - APIFY_TOKEN
+categories:
+  - scraping
+  - data
+---
+
+# Apify Web Scraper
+
+## Available Tools
+
+### apify_run_actor
+Run a pre-built Actor from the Apify Store.
+
+**Parameters**:
+- `actorId` (string, required): Actor ID or name (e.g., "apify/web-scraper")
+- `input` (object, required): Input configuration for the Actor
+- `waitForFinish` (boolean, optional): Wait for run completion (default: true)
+
+**Example**:
+```json
+{
+  "actorId": "apify/web-scraper",
+  "input": {
+    "startUrls": [{"url": "https://example.com"}],
+    "pageFunction": "() => ({ title: document.title })"
+  },
+  "waitForFinish": true
+}
+```
+
+### apify_get_dataset_items
+Retrieve scraped data from a dataset.
+
+**Parameters**:
+- `datasetId` (string, required): Dataset ID from actor run
+- `limit` (number, optional): Max items to return (default: 100)
+
+...
+
+## Best Practices
+
+1. **Choose the right Actor**: Browse the Apify Store for pre-built scrapers
+2. **Test with small limits**: Start with `maxRequestsPerCrawl: 10` for testing
+3. **Handle pagination**: Use `maxRequestsPerCrawl` to control scope
+4. **Validate output**: Check dataset structure before processing
+
+## Common Use Cases
+
+### Scrape Product Data
+
+[Example with code]
+
+### Extract News Articles
+
+[Example with code]
+```
+
+**Structure**:
+- **Frontmatter**: YAML metadata (name, type, version, configuration, env vars)
+- **Body**: Markdown instructions (tools, best practices, examples)
+
+## How Skills Work
+
+### 1. Skill Discovery
+
+During squad creation (Phase 3.5), the Architect:
+
+1. **Analyzes squad needs**: What platforms, services, data sources?
+2. **Checks installed skills**: Read `skills/` directory
+3. **Fetches skill catalog**: From GitHub (`skills/README.md`)
+4. **Matches categories**:
+   - Research/data squads → scraping, data, analytics skills
+   - Content squads → design, social-media skills
+   - Communication squads → messaging, notification skills
+5. **Suggests relevant skills** (only when native skills are insufficient)
+
+**Example**:
+
+```plaintext
+These skills could enhance your squad:
+
+1. 🔌 apify — Scrape structured data from websites
+2. 🎨 canva — Create and export professional designs
+3. 📤 instagram-publisher — Publish carousel posts automatically
+
+Reply with numbers (e.g., "1 3") or press Enter to skip:
+```
+
+<Note>
+Skills are only suggested when native skills (`web_search`, `web_fetch`) can't handle the use case.
+</Note>
+
+### 2. Skill Installation
+
+**User installs skill**: `/opensquad skills` → Install → `apify`
+
+**Installation process**:
+
+```plaintext
+1. Fetch SKILL.md from GitHub:
+   https://raw.githubusercontent.com/renatoasse/opensquad/main/skills/apify/SKILL.md
+
+2. Create skill directory:
+   skills/apify/SKILL.md
+
+3. If script-type skill, fetch script files:
+   skills/apify/scripts/...
+
+4. Parse frontmatter and check requirements:
+
+   a. Environment Variables:
+      - Check each var in env: array
+      - If missing from .env, prompt user:
+        "⚠️ APIFY_TOKEN is required. Add it to your .env file."
+   
+   b. MCP Setup (if type: mcp):
+      - Read .claude/settings.local.json
+      - Add MCP server configuration:
+        {
+          "apify": {
+            "command": "npx",
+            "args": ["-y", "@apify/mcp-server"],
+            "env": {
+              "APIFY_TOKEN": "<value from .env or user input>"
+            }
+          }
+        }
+   
+   c. Script Dependencies (if type: script):
+      - For runtime: node → npm install axios form-data
+      - For runtime: python → pip install requests
+   
+   d. Prompt Skills (if type: prompt):
+      - No additional setup needed
+
+5. Confirm installation:
+   "✅ apify installed! Squads can now use 'apify' in their skills list."
+```
+
+### 3. Skill Resolution (Before Pipeline Execution)
+
+When `/opensquad run {name}` is called, the Pipeline Runner:
+
+```plaintext
+1. Read squad.yaml → skills: section
+
+2. Separate native from installed:
+   - Native: web_search, web_fetch (always available)
+   - Installed: all others (require installation)
+
+3. For each installed skill:
+   a. Check if installed: skills/{skill}/SKILL.md exists
+   b. If missing:
+      "Skill 'apify' is required but not installed.
+       1. Install now
+       2. Skip and stop pipeline"
+   c. Parse SKILL.md frontmatter
+   d. If type: mcp, verify .claude/settings.local.json has server config
+   e. If missing MCP config:
+      "❌ Skill 'apify' MCP server not configured. Run /opensquad skills → Install."
+   f. Check env vars (warn if missing, don't block)
+
+4. Return resolved skills with parsed metadata
+```
+
+**Fail-fast**: All skills must resolve successfully before pipeline starts.
+
+### 4. Skill Injection (During Step Execution)
+
+When an agent declares skills:
+
+```yaml
+---
+id: researcher
+skills:
+  - web_search
+  - web_fetch
+  - apify
+---
+```
+
+The Pipeline Runner injects skill instructions:
+
+```plaintext
+1. Load agent .agent.md
+2. If format: specified, inject best-practices file
+3. For each skill in skills: array:
+   a. Skip web_search and web_fetch (native, no injection needed)
+   b. Read skills/{skill}/SKILL.md
+   c. Extract Markdown body (after YAML frontmatter)
+   d. Append to agent context:
+
+--- SKILL INSTRUCTIONS ---
+
+## Apify Web Scraper
+[Entire SKILL.md body content]
+
+## Image Creator
+[Entire SKILL.md body content]
+```
+
+**Context composition order**:
+
+```plaintext
+Agent Definition
+  ↓
+Platform Best Practices (if format:)
+  ↓
+Skill Instructions (each declared skill)
+```
+
+## Skill Catalog
+
+The official catalog lives at:
+
+```
+https://github.com/renatoasse/opensquad/tree/main/skills
+```
+
+### Available Skills
+
+| Skill | Type | Description | Env Vars |
+|-------|------|-------------|---------|
+| **apify** | mcp | Web scraping and automation platform | `APIFY_TOKEN` |
+| **canva** | mcp | Create, search, autofill, and export designs | _(OAuth)_ |
+| **instagram-publisher** | script | Publish carousel posts via Graph API | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID`, `IMGBB_API_KEY` |
+| **blotato** | mcp | Publish and schedule across social platforms | `BLOTATO_API_KEY` |
+| **image-fetcher** | hybrid | Acquire assets via search, screenshots, files | _(none)_ |
+| **image-creator** | mcp | Render HTML/CSS into PNG images | _(none)_ |
+
+<Tip>
+Run `/opensquad skills` → Browse Catalog to see all available skills with full descriptions.
+</Tip>
+
+## Native Skills
+
+Two skills are always available (no installation needed):
+
+### web_search
+
+- **Purpose**: Search the web for information
+- **Built-in**: Native Claude capability
+- **Use in**: Research tasks, fact-checking, trend discovery
+- **No configuration required**
+
+### web_fetch
+
+- **Purpose**: Fetch and read web pages
+- **Built-in**: Native Claude capability
+- **Use in**: Reading articles, extracting content, following links
+- **No configuration required**
+
+## Creating Custom Skills
+
+### Using the Skill Creator
+
+**Install the skill creator**:
+
+```bash
+npx opensquad install opensquad-skill-creator
+```
+
+**Create a custom skill**:
+
+```plaintext
+/opensquad skills → Create Custom Skill
+
+The Skill Creator will guide you through:
+1. Skill type selection (mcp, script, hybrid, prompt)
+2. Name and description
+3. Configuration (MCP server, script path, dependencies)
+4. Environment variables
+5. Categories
+6. Usage instructions and examples
+7. File generation
+```
+
+### Manual Skill Creation
+
+Create `skills/{skill-name}/SKILL.md`:
+
+```yaml
+---
+name: "My Custom Skill"
+description: "What this skill does"
+type: prompt  # or mcp, script, hybrid
+version: "1.0.0"
+categories:
+  - category1
+  - category2
+---
+
+# My Custom Skill
+
+[Markdown instructions that will be injected into agent context]
+
+## Usage
+
+[Examples and best practices]
+```
+
+**For MCP skills**:
+
+```yaml
+mcp:
+  server_name: my-skill
+  command: npx
+  args: ["-y", "my-mcp-package"]
+  transport: stdio  # or http
+env:
+  - API_KEY
+```
+
+**For script skills**:
+
+```yaml
+script:
+  path: scripts/my-script.js
+  runtime: node  # or python, bash
+  dependencies:
+    - package-one
+    - package-two
+env:
+  - API_KEY
+```
+
+**For HTTP transport MCP**:
+
+```yaml
+mcp:
+  server_name: my-skill
+  transport: http
+  url: https://api.example.com/mcp
+  headers:
+    Authorization: BEARER_TOKEN_ENV_VAR
+env:
+  - BEARER_TOKEN_ENV_VAR
+```
+
+## Skill Management
+
+### List Installed Skills
+
+```bash
+/opensquad skills → List Installed
+```
+
+**Output**:
+
+```plaintext
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ Installed Skills
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔌 Apify Web Scraper v1.0.0 (mcp)
+   Scrape structured data from any website
+   Categories: scraping, data
+   Env: APIFY_TOKEN ✅ configured
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📜 Instagram Publisher v1.2.0 (script)
+   Publish carousel posts via Graph API
+   Categories: social-media, automation
+   Env: INSTAGRAM_ACCESS_TOKEN ✅, INSTAGRAM_USER_ID ✅, IMGBB_API_KEY ⚠️ missing
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+### Install a Skill
+
+```bash
+/opensquad skills → Install → {skill-name}
+```
+
+Or during squad creation when suggested by the Architect.
+
+### Remove a Skill
+
+```bash
+/opensquad skills → Remove
+```
+
+**Process**:
+
+```plaintext
+1. List installed skills as numbered list
+2. User selects skill to remove
+3. Check for squad dependencies:
+   - Scan all squads/{*}/squad.yaml
+   - List squads using this skill
+4. Warn if squads depend on it:
+   "⚠️ These squads use 'apify': instagram-carrossel, linkedin-post.
+    They will fail until the skill is reinstalled."
+5. Confirm removal:
+   1. Yes, remove it
+   2. No, keep it
+6. If confirmed:
+   - Delete skills/{skill}/ directory
+   - Remove MCP server from .claude/settings.local.json (if applicable)
+   - Do NOT remove from squad.yaml (user may reinstall)
+7. Confirm: "✅ 'apify' has been removed."
+```
+
+## Skill Best Practices
+
+### When to Use Skills
+
+**DO use skills for**:
+- Platform-specific integrations (Instagram, LinkedIn, Twitter)
+- Specialized tools with APIs (Apify, Canva, Blotato)
+- Domain expertise that's too large for inline instructions
+- Reusable capabilities across multiple squads
+
+**DON'T use skills for**:
+- One-off agent customizations (use agent customization instead)
+- Simple instructions (put them in agent definitions)
+- Features covered by native skills (web_search, web_fetch)
+
+### Skill vs. Agent Customization
+
+**Use a skill when**:
+- Multiple squads/agents will use this capability
+- It requires external configuration (API keys, MCP server)
+- It's an integration with a specific tool or service
+
+**Use agent customization when**:
+- Only one squad/agent needs this behavior
+- It's squad-specific context (tone, examples, anti-patterns)
+- No external integration is required
+
+### Skill Documentation
+
+**Good skill documentation includes**:
+
+1. **Clear description**: What the skill does in 1-2 sentences
+2. **Available tools/functions**: Each tool with parameters and examples
+3. **Best practices**: How to use the skill effectively
+4. **Common use cases**: 2-3 examples with code
+5. **Error handling**: What can go wrong and how to fix it
+
+**Example structure**:
+
+```markdown
+# Skill Name
+
+[1-2 sentence overview]
+
+## Available Tools
+
+### tool_name
+[Description]
+
+**Parameters**:
+- `param1` (type, required/optional): Description
+- `param2` (type, required/optional): Description
+
+**Example**:
+```json
+{ "param1": "value" }
+```
+
+**Returns**:
+```json
+{ "result": "data" }
+```
+
+## Best Practices
+
+1. [Practice 1]
+2. [Practice 2]
+
+## Common Use Cases
+
+### Use Case 1
+[Description with example]
+
+### Use Case 2
+[Description with example]
+```
+
+## Environment Variables
+
+Skills can require environment variables:
+
+```yaml
+env:
+  - APIFY_TOKEN
+  - ANOTHER_API_KEY
+```
+
+**Storage**: Variables are stored in project `.env` file
+
+**Configuration**:
+- During skill installation, user is prompted for missing vars
+- Values are written to `.env`
+- For MCP skills, vars are injected into MCP server config
+
+**Security**:
+- `.env` should be gitignored
+- Never commit API keys to version control
+- Skill documentation should explain how to obtain keys
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Squads" icon="people-group" href="/concepts/squads">
+    See how squads use skills
+  </Card>
+  <Card title="Agents" icon="users" href="/concepts/agents">
+    Learn how agents receive skill instructions
+  </Card>
+  <Card title="Pipelines" icon="diagram-project" href="/concepts/pipelines">
+    Understand skill resolution in pipelines
+  </Card>
+  <Card title="Checkpoints" icon="circle-pause" href="/concepts/checkpoints">
+    Learn about user approval gates
+  </Card>
+</CardGroup>

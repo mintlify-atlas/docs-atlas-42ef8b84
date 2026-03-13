@@ -1,0 +1,255 @@
+---
+title: "opensquad skills"
+description: "List and manage installed skills"
+icon: "puzzle-piece"
+---
+
+Manage skills with list, install, remove, and update commands.
+
+## Syntax
+
+```bash
+# List all installed skills
+npx opensquad skills
+npx opensquad skills list
+
+# Install a skill
+npx opensquad skills install <name>
+
+# Remove a skill
+npx opensquad skills remove <name>
+
+# Update all skills
+npx opensquad skills update
+```
+
+## Subcommands
+
+<ResponseField name="list" type="subcommand" default>
+  List all installed skills with descriptions
+</ResponseField>
+
+<ResponseField name="install" type="subcommand">
+  Install a skill from the registry (same as `npx opensquad install <name>`)
+</ResponseField>
+
+<ResponseField name="remove" type="subcommand">
+  Remove an installed skill (same as `npx opensquad uninstall <name>`)
+</ResponseField>
+
+<ResponseField name="update" type="subcommand">
+  Update all installed skills to their latest versions
+</ResponseField>
+
+## Description
+
+The `skills` command provides backward-compatible access to skill management. It's the explicit form of the shorthand commands:
+
+- `opensquad install` → `opensquad skills install`
+- `opensquad uninstall` → `opensquad skills remove`
+- `opensquad update <name>` → `opensquad skills update-one <name>`
+
+<Note>
+  Running `opensquad skills` without a subcommand defaults to `list`.
+</Note>
+
+## Examples
+
+### List Installed Skills
+
+```bash
+$ npx opensquad skills
+
+  Opensquad Skills
+
+  Installed skills:
+    Web Scraper (mcp) - Extract content from websites using Playwright
+    Content Analyzer (native) - Analyze and summarize text content
+    GitHub Integration (mcp) - Interact with GitHub repositories and issues
+    Email Sender (hybrid) - Send emails via SMTP or API
+
+  Browse available skills at: https://github.com/renatoasse/opensquad/tree/main/skills
+```
+
+### Install a Skill
+
+```bash
+$ npx opensquad skills install web-scraper
+
+  Installing web-scraper
+  ✓ Skill web-scraper installed successfully
+```
+
+### Remove a Skill
+
+```bash
+$ npx opensquad skills remove web-scraper
+
+  Removing web-scraper
+  ✓ Skill web-scraper removed successfully
+```
+
+### Update All Skills
+
+```bash
+$ npx opensquad skills update
+
+  Updating all skills
+  Installing web-scraper
+  ✓ Skill web-scraper updated
+  Installing content-analyzer
+  ✓ Skill content-analyzer updated
+  Installing github-mcp
+  ✓ Skill github-mcp updated
+
+  ✓ Updated 3 skills
+```
+
+## Skill Information Display
+
+When listing skills, the output shows:
+
+<ParamField path="name" type="string">
+  Human-readable skill name
+</ParamField>
+
+<ParamField path="type" type="enum">
+  Skill type indicator:
+  - `native` - Pure prompt-based
+  - `mcp` - Requires MCP server
+  - `hybrid` - Prompt + optional MCP
+</ParamField>
+
+<ParamField path="description" type="string">
+  Brief description of skill capabilities (first sentence only)
+</ParamField>
+
+### Localized Descriptions
+
+Skill descriptions are shown in your configured language:
+
+```bash
+# English
+Web Scraper (mcp) - Extract content from websites using Playwright
+
+# Português (Brasil)
+Web Scraper (mcp) - Extrair conteúdo de sites usando Playwright
+
+# Español
+Web Scraper (mcp) - Extraer contenido de sitios web usando Playwright
+```
+
+## Update Behavior
+
+The `skills update` command:
+
+1. Lists all currently installed skills
+2. For each skill:
+   - Downloads the latest version from registry
+   - Overwrites existing skill files
+   - Preserves custom configurations (if any)
+3. Shows summary of updated skills
+
+<Tip>
+  Use `opensquad skills update` to batch-update all skills, or `opensquad update <name>` to update a single skill.
+</Tip>
+
+## Error Handling
+
+### Not Initialized
+
+```bash
+$ npx opensquad skills
+
+  OpenSquad is not initialized in this directory.
+  Run: npx opensquad init
+```
+
+**Solution**: Initialize OpenSquad first with `npx opensquad init`
+
+### No Skills Installed
+
+```bash
+$ npx opensquad skills update
+
+  No skills installed to update
+```
+
+**Solution**: Install skills first with `npx opensquad install <name>`
+
+### Unknown Subcommand
+
+```bash
+$ npx opensquad skills invalid-command
+
+  Unknown command: invalid-command
+  Available commands: list, install, remove, update
+```
+
+**Solution**: Use one of the valid subcommands
+
+## Skill Registry
+
+All skills are sourced from the OpenSquad skill registry:
+
+- **Location**: https://github.com/renatoasse/opensquad/tree/main/skills
+- **Format**: Each skill is a directory with `SKILL.md` and optional assets
+- **Versions**: Skills track versions in their metadata
+
+### Available Skills (Examples)
+
+<CardGroup cols={2}>
+  <Card title="Web Scraper" icon="globe">
+    Extract content from websites using Playwright browser automation
+  </Card>
+  <Card title="Content Analyzer" icon="magnifying-glass">
+    Analyze and summarize text content with AI
+  </Card>
+  <Card title="GitHub MCP" icon="github">
+    Interact with GitHub repositories, issues, and PRs
+  </Card>
+  <Card title="Email Sender" icon="envelope">
+    Send emails via SMTP or API integrations
+  </Card>
+</CardGroup>
+
+## Skill Metadata
+
+Each skill's `SKILL.md` contains metadata:
+
+```markdown
+---
+name: Web Scraper
+version: 1.2.0
+type: mcp
+author: OpenSquad Team
+description:
+  en: Extract content from websites using Playwright
+  pt: Extrair conteúdo de sites usando Playwright
+  es: Extraer contenido de sitios web usando Playwright
+env:
+  - PLAYWRIGHT_TIMEOUT
+  - SCRAPER_MAX_PAGES
+---
+```
+
+## Backward Compatibility
+
+The `skills` command maintains compatibility with older OpenSquad versions:
+
+```bash
+# Modern shorthand (recommended)
+npx opensquad install web-scraper
+
+# Legacy explicit form (still supported)
+npx opensquad skills install web-scraper
+```
+
+Both forms work identically.
+
+## See Also
+
+- [install](/cli/install) - Install a skill (shorthand)
+- [uninstall](/cli/uninstall) - Remove a skill (shorthand)
+- [update](/cli/update) - Update core or skills
+- [agents](/cli/agents) - Manage agents

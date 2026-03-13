@@ -1,0 +1,231 @@
+---
+title: "opensquad install"
+description: "Install a skill from the registry"
+icon: "download"
+---
+
+Install a skill to extend your agents' capabilities.
+
+## Syntax
+
+```bash
+npx opensquad install <name>
+```
+
+## Arguments
+
+<ParamField path="name" type="string" required>
+  The skill identifier from the [skill registry](https://github.com/renatoasse/opensquad/tree/main/skills)
+</ParamField>
+
+## Description
+
+The `install` command downloads and installs a skill into your project's `skills/` directory. Skills extend agent capabilities with:
+
+- **Integrations** - Connect to external APIs and services
+- **Scripts** - Automate complex workflows
+- **Prompts** - Specialized instructions for specific tasks
+- **MCP Servers** - Model Context Protocol integrations
+
+<Note>
+  This command is a shorthand for `npx opensquad skills install <name>`. Both forms are equivalent.
+</Note>
+
+## Behavior
+
+1. **Initialization Check** - Verifies OpenSquad is initialized
+2. **Already Installed Check** - If skill exists, prompts for reinstallation confirmation
+3. **Download** - Fetches skill files from the registry
+4. **Installation** - Copies files to `skills/<name>/`
+5. **Configuration** - Creates `SKILL.md` with skill definition
+
+## Examples
+
+### Install a New Skill
+
+```bash
+$ npx opensquad install web-scraper
+
+  Installing web-scraper
+  ✓ Skill web-scraper installed successfully
+```
+
+### Reinstall Existing Skill
+
+```bash
+$ npx opensquad install content-analyzer
+
+  Skill content-analyzer is already installed. Reinstall? (y/n): y
+  Installing content-analyzer
+  ✓ Skill content-analyzer reinstalled successfully
+```
+
+### Install MCP-Based Skill
+
+```bash
+$ npx opensquad install github-mcp
+
+  Installing github-mcp
+  ⚠️  This skill requires MCP configuration in .mcp.json
+  ⚠️  Environment variables needed: GITHUB_TOKEN
+  ✓ Skill github-mcp installed successfully
+```
+
+## Skill Types
+
+OpenSquad supports three types of skills:
+
+<ResponseField name="native" type="type">
+  Pure prompt-based skills with no external dependencies
+  ```bash
+  skills/
+  └── prompt-expert/
+      └── SKILL.md
+  ```
+</ResponseField>
+
+<ResponseField name="mcp" type="type">
+  Model Context Protocol integrations requiring `.mcp.json` configuration
+  ```bash
+  skills/
+  └── github-mcp/
+      ├── SKILL.md
+      └── mcp-config.json
+  ```
+</ResponseField>
+
+<ResponseField name="hybrid" type="type">
+  Combined prompt skills with optional MCP enhancements
+  ```bash
+  skills/
+  └── web-researcher/
+      ├── SKILL.md
+      └── mcp-config.json (optional)
+  ```
+</ResponseField>
+
+## Installed Skill Structure
+
+After installation, skill files are placed in:
+
+```
+skills/
+└── <skill-name>/
+    ├── SKILL.md              # Main skill definition
+    ├── mcp-config.json       # MCP config (if applicable)
+    ├── scripts/              # Helper scripts (if any)
+    └── README.md             # Documentation (if any)
+```
+
+### SKILL.md Format
+
+The main skill file contains:
+
+```markdown
+---
+name: Web Scraper
+version: 1.0.0
+type: mcp
+description: Extract content from websites using Playwright
+author: OpenSquad
+---
+
+# Web Scraper Skill
+
+This skill enables agents to scrape web content...
+
+## Usage
+
+Agents can invoke this skill by...
+
+## Configuration
+
+Required environment variables:
+- PLAYWRIGHT_TIMEOUT: Browser timeout in ms
+```
+
+## Environment Variables
+
+Some skills require environment variables:
+
+<Steps>
+  <Step title="Check requirements">
+    After installation, check `skills/<name>/SKILL.md` for required variables
+  </Step>
+  <Step title="Create .env file">
+    ```bash
+    # .env
+    GITHUB_TOKEN=ghp_your_token_here
+    OPENAI_API_KEY=sk-your_key_here
+    ```
+  </Step>
+  <Step title="Configure MCP">
+    Add MCP configuration to `.mcp.json` if the skill requires it
+  </Step>
+</Steps>
+
+<Warning>
+  Skills requiring environment variables will **not** be auto-installed during `npx opensquad init` or `npx opensquad update`. Install them manually.
+</Warning>
+
+## Browse Available Skills
+
+View all available skills:
+
+```bash
+npx opensquad skills
+```
+
+Or browse online at:
+https://github.com/renatoasse/opensquad/tree/main/skills
+
+## Error Handling
+
+### Not Initialized
+
+```bash
+$ npx opensquad install web-scraper
+
+  OpenSquad is not initialized in this directory.
+  Run: npx opensquad init
+```
+
+**Solution**: Initialize OpenSquad first with `npx opensquad init`
+
+### Skill Not Found
+
+```bash
+$ npx opensquad install non-existent-skill
+
+  Error: Skill non-existent-skill not found in registry
+```
+
+**Solution**: Check the skill name at https://github.com/renatoasse/opensquad/tree/main/skills
+
+### Missing Dependencies
+
+```bash
+$ npx opensquad install advanced-skill
+
+  ✓ Skill installed
+  ⚠️  This skill requires: npm install puppeteer
+```
+
+**Solution**: Install the required dependencies with npm/yarn
+
+## Confirmation Prompts
+
+When reinstalling an existing skill, you'll be prompted:
+
+```bash
+Skill web-scraper is already installed. Reinstall? (y/n):
+```
+
+- Type `y` (English) or `s` (Portuguese "sim") to proceed
+- Type `n` or any other key to cancel
+
+## See Also
+
+- [uninstall](/cli/uninstall) - Remove a skill
+- [skills](/cli/skills) - List and manage skills
+- [update](/cli/update) - Update a specific skill

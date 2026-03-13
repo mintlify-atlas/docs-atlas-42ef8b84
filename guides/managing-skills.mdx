@@ -1,0 +1,481 @@
+---
+title: 'Managing Skills'
+description: 'Install, update, and create skills for your squads'
+icon: 'puzzle-piece'
+---
+
+Skills extend your squads with integrations, scripts, and custom capabilities. They're reusable packages that any squad can use.
+
+## What Are Skills?
+
+Skills are self-contained packages in `skills/` that provide:
+
+- **MCP integrations** — Connect to external tools and APIs
+- **Scripts** — Automate tasks with Node.js or Python
+- **Prompt templates** — Reusable instructions for agents
+- **Best practices** — Domain-specific guidelines
+
+### Skill Types
+
+<CardGroup cols={2}>
+  <Card title="MCP Skills" icon="plug">
+    Connect to external services via Model Context Protocol. Examples: Playwright for browser automation, Google Sheets API, Slack integration.
+  </Card>
+  <Card title="Script Skills" icon="terminal">
+    Run custom automation. Examples: Image generation with DALL-E, Instagram publishing, video processing.
+  </Card>
+  <Card title="Prompt Skills" icon="message">
+    Provide specialized instructions. Examples: Sherlock content investigator, SEO analyzer, data formatter.
+  </Card>
+  <Card title="Hybrid Skills" icon="layer-group">
+    Combine multiple capabilities. Examples: Full publishing pipeline, multi-platform scheduler.
+  </Card>
+</CardGroup>
+
+## Viewing Installed Skills
+
+### From Your IDE
+
+```
+/opensquad skills
+```
+
+Select **"View installed skills"** from the menu.
+
+### From Terminal
+
+```bash
+npx opensquad skills
+```
+
+Output:
+
+```
+Opensquad Skills
+
+Installed:
+  image-creator (script) - Generate images with DALL-E
+  instagram-publisher (mcp) - Publish posts to Instagram
+  web-scraper (script) - Extract data from web pages
+  google-sheets (mcp) - Read and write Google Sheets
+
+Browse available skills at:
+https://github.com/renatoasse/opensquad/tree/main/skills
+```
+
+## Installing Skills
+
+### From Your IDE
+
+```
+/opensquad install <skill-name>
+```
+
+Example:
+
+```
+/opensquad install instagram-publisher
+```
+
+The system:
+1. Downloads the skill from the registry
+2. Copies files to `skills/instagram-publisher/`
+3. Configures MCP if needed
+4. Installs dependencies
+
+### From Terminal
+
+```bash
+npx opensquad install <skill-name>
+```
+
+Example:
+
+```bash
+npx opensquad install google-sheets
+```
+
+<Note>
+  Skills are installed at the project level — all squads can use them.
+</Note>
+
+## Skill Structure
+
+Every skill has this structure:
+
+```
+skills/instagram-publisher/
+├── SKILL.md              # Skill definition
+├── scripts/
+│   └── publish.js        # Automation scripts
+├── prompts/
+│   └── format.md         # Prompt templates
+├── config/
+│   └── mcp.json          # MCP configuration
+└── package.json          # Dependencies
+```
+
+### SKILL.md Format
+
+```yaml
+---
+name: Instagram Publisher
+type: mcp
+version: 1.0.0
+description: >
+  Publish posts to Instagram via official API.
+  Supports photos, carousels, and reels.
+env:
+  - INSTAGRAM_ACCESS_TOKEN
+  - INSTAGRAM_ACCOUNT_ID
+---
+
+# Instagram Publisher
+
+Publish content to Instagram automatically...
+
+## Usage
+
+Agents can call this skill with:
+...
+```
+
+## Using Skills in Squads
+
+### Declare in squad.yaml
+
+```yaml
+name: "Instagram Content Factory"
+
+skills:
+  - web_search
+  - web_fetch
+  - image-creator
+  - instagram-publisher
+```
+
+### Agent Accesses Skill
+
+In the agent's `.agent.md` frontmatter:
+
+```yaml
+---
+id: publisher
+role: "Instagram Publisher"
+skills:
+  - instagram-publisher
+---
+```
+
+The Pipeline Runner automatically injects skill instructions into the agent's context.
+
+### Skill Instructions Injection
+
+When an agent declares a skill, the runner loads:
+
+1. **Agent definition** (persona, principles, voice)
+2. **Format best practices** (if specified)
+3. **Skill instructions** (from SKILL.md body)
+
+Final context:
+
+```
+Agent (.agent.md)
+  ↓
+Platform Best Practices (instagram-feed.md)
+  ↓
+Skill Instructions (instagram-publisher/SKILL.md)
+```
+
+## Updating Skills
+
+### Update All Skills
+
+```bash
+npx opensquad update
+```
+
+Updates OpenSquad core and all installed skills.
+
+### Update One Skill
+
+```bash
+npx opensquad update <skill-name>
+```
+
+Example:
+
+```bash
+npx opensquad update instagram-publisher
+```
+
+<Warning>
+  Updating a skill overwrites local modifications. Back up custom changes before updating.
+</Warning>
+
+## Removing Skills
+
+### From Your IDE
+
+```
+/opensquad uninstall <skill-name>
+```
+
+### From Terminal
+
+```bash
+npx opensquad uninstall <skill-name>
+```
+
+Example:
+
+```bash
+npx opensquad uninstall google-sheets
+```
+
+The skill is removed from `skills/` but squads referencing it won't break — they'll prompt to reinstall when run.
+
+## Creating Custom Skills
+
+<Steps>
+  <Step title="Use the Skill Creator">
+    In your IDE:
+    
+    ```
+    /opensquad skills
+    ```
+    
+    Select **"Create a custom skill"**.
+  </Step>
+
+  <Step title="Describe Your Skill">
+    The **Skill Creator** agent asks:
+    
+    - **What does this skill do?**
+    - **Type:** MCP, script, or prompt?
+    - **Dependencies:** APIs, tokens, libraries?
+    - **Input/output:** What data does it accept/return?
+  </Step>
+
+  <Step title="Review Generated Files">
+    The creator generates:
+    
+    ```
+    skills/my-custom-skill/
+    ├── SKILL.md
+    ├── scripts/
+    │   └── main.js
+    ├── prompts/
+    │   └── template.md
+    └── package.json
+    ```
+  </Step>
+
+  <Step title="Test the Skill">
+    Add the skill to a squad:
+    
+    ```yaml
+    skills:
+      - my-custom-skill
+    ```
+    
+    Run the squad to verify functionality.
+  </Step>
+
+  <Step title="Share (Optional)">
+    Submit your skill to the registry:
+    
+    ```bash
+    git clone https://github.com/renatoasse/opensquad
+    cp -r skills/my-custom-skill opensquad/skills/
+    cd opensquad
+    git checkout -b add-my-custom-skill
+    git add skills/my-custom-skill
+    git commit -m "Add my-custom-skill"
+    git push origin add-my-custom-skill
+    ```
+    
+    Open a pull request on GitHub.
+  </Step>
+</Steps>
+
+## MCP Configuration
+
+### What is MCP?
+
+Model Context Protocol (MCP) connects AI agents to external tools via a standardized interface.
+
+### Configuring MCP Skills
+
+When you install an MCP skill, OpenSquad updates:
+
+<Tabs>
+  <Tab title="Claude Code">
+    `.mcp.json`:
+    
+    ```json
+    {
+      "mcpServers": {
+        "playwright": {
+          "command": "npx",
+          "args": ["@playwright/mcp@latest", "--config", "_opensquad/config/playwright.config.json"]
+        },
+        "google-sheets": {
+          "command": "npx",
+          "args": ["@google/sheets-mcp"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="VS Code + Copilot">
+    `.vscode/mcp.json`:
+    
+    ```json
+    {
+      "servers": {
+        "playwright": {
+          "command": "npx",
+          "args": ["@playwright/mcp@latest", "--config", "_opensquad/config/playwright.config.json"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Cursor">
+    `.cursor/mcp.json`:
+    
+    ```json
+    {
+      "mcpServers": {
+        "playwright": {
+          "command": "npx",
+          "args": ["@playwright/mcp@latest", "--config", "_opensquad/config/playwright.config.json"]
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  **Claude Code users:** Disable the native Playwright plugin to avoid conflicts. OpenSquad uses its own MCP configuration.
+</Warning>
+
+### Environment Variables
+
+MCP skills may require API keys. Add them to `.env`:
+
+```bash
+# .env
+INSTAGRAM_ACCESS_TOKEN=your_token_here
+INSTAGRAM_ACCOUNT_ID=your_account_id
+GOOGLE_SHEETS_API_KEY=your_api_key
+```
+
+Add `.env` to `.gitignore` to keep secrets private.
+
+## Available Skills
+
+Browse the official registry:
+
+[github.com/renatoasse/opensquad/tree/main/skills](https://github.com/renatoasse/opensquad/tree/main/skills)
+
+### Popular Skills
+
+<AccordionGroup>
+  <Accordion title="image-creator">
+    **Type:** Script  
+    **Description:** Generate images with DALL-E or Midjourney  
+    **Requires:** `OPENAI_API_KEY` or `MIDJOURNEY_API_KEY`
+    
+    ```bash
+    npx opensquad install image-creator
+    ```
+  </Accordion>
+  
+  <Accordion title="instagram-publisher">
+    **Type:** MCP  
+    **Description:** Publish posts to Instagram via official API  
+    **Requires:** `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_ACCOUNT_ID`
+    
+    ```bash
+    npx opensquad install instagram-publisher
+    ```
+  </Accordion>
+  
+  <Accordion title="google-sheets">
+    **Type:** MCP  
+    **Description:** Read and write Google Sheets data  
+    **Requires:** `GOOGLE_SHEETS_API_KEY`
+    
+    ```bash
+    npx opensquad install google-sheets
+    ```
+  </Accordion>
+  
+  <Accordion title="web-scraper">
+    **Type:** Script  
+    **Description:** Extract structured data from web pages  
+    **Requires:** None
+    
+    ```bash
+    npx opensquad install web-scraper
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Skill not found in registry">
+    **Cause:** Skill name is incorrect or not yet published.
+    
+    **Solution:**
+    1. Check spelling: `npx opensquad skills` lists available skills
+    2. Browse registry: [skills catalog](https://github.com/renatoasse/opensquad/tree/main/skills)
+    3. Create it yourself if it doesn't exist
+  </Accordion>
+  
+  <Accordion title="MCP skill not connecting">
+    **Cause:** MCP server not configured or API key missing.
+    
+    **Solution:**
+    1. Check `.mcp.json` exists and has correct syntax
+    2. Verify environment variables: `cat .env`
+    3. Restart your IDE to reload MCP configuration
+    4. Test MCP manually: `npx @playwright/mcp --help`
+  </Accordion>
+  
+  <Accordion title="Skill dependencies fail to install">
+    **Cause:** Network issue or version conflict.
+    
+    **Solution:**
+    1. Check Node.js version: `node --version` (requires 20+)
+    2. Clear npm cache: `npm cache clean --force`
+    3. Reinstall: `npx opensquad uninstall <skill> && npx opensquad install <skill>`
+  </Accordion>
+  
+  <Accordion title="Squad can't find installed skill">
+    **Cause:** Skill declared in `squad.yaml` but not loaded.
+    
+    **Solution:**
+    1. Verify skill exists: `ls skills/`
+    2. Check `squad.yaml` spelling matches folder name
+    3. Reinstall skill: `npx opensquad install <skill>`
+    4. Restart the squad
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="IDE Setup" icon="code" href="/guides/ide-setup">
+    Configure OpenSquad in your preferred IDE
+  </Card>
+  <Card title="Creating Squads" icon="wand-magic-sparkles" href="/guides/creating-squads">
+    Build your first AI agent team
+  </Card>
+</CardGroup>

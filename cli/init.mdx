@@ -1,0 +1,166 @@
+---
+title: "opensquad init"
+description: "Initialize OpenSquad in your project"
+icon: "rocket"
+---
+
+Initialize OpenSquad in your current directory, setting up the framework with guided configuration.
+
+## Syntax
+
+```bash
+npx opensquad init
+```
+
+## Description
+
+The `init` command sets up OpenSquad in your project with an interactive configuration wizard. It:
+
+- Creates the `_opensquad/` directory structure
+- Installs all core skills
+- Configures IDE-specific templates
+- Sets up user preferences (language, name, IDE)
+- Installs required dependencies
+- Generates project README
+
+<Note>
+  If you run `init` in a directory that already has OpenSquad installed, it will enter **re-configuration mode** where you can update your settings without losing existing data.
+</Note>
+
+## Interactive Setup
+
+When you run `init`, you'll be prompted for:
+
+<ParamField path="language" type="string" required>
+  Your preferred output language:
+  - **Português (Brasil)**
+  - **English** (default)
+  - **Español**
+</ParamField>
+
+<ParamField path="userName" type="string">
+  Your name for personalized agent interactions
+</ParamField>
+
+<ParamField path="ides" type="array" required>
+  IDE environments to configure (multi-select):
+  - **Antigravity** (checked by default)
+  - **Claude Code**
+  - **Codex (OpenAI)**
+  - **Cursor**
+  - **VS Code + Copilot**
+</ParamField>
+
+## Behavior
+
+### First-time initialization
+
+1. Creates directory structure:
+   ```
+   _opensquad/
+   ├── _memory/
+   │   └── preferences.md
+   ├── _investigations/
+   ├── .opensquad-version
+   └── ...
+   skills/
+   agents/
+   squads/
+   ```
+
+2. Copies IDE-specific templates to your project
+3. Installs all available skills from the core library
+4. Runs `npm install` in project root and dashboard directory
+5. Installs Playwright chromium browser for web scraping
+6. Saves your preferences to `_opensquad/_memory/preferences.md`
+
+### Re-initialization
+
+If `_opensquad/` already exists:
+- Shows "🔄 Opensquad — Re-configure" message
+- Preserves all existing squads, agents, and memory
+- Updates core files and templates
+- Allows you to change language and IDE preferences
+
+<Warning>
+  Re-initialization will overwrite core OpenSquad files but preserves your squads, agents, and memory files.
+</Warning>
+
+## Example Output
+
+```bash
+$ npx opensquad init
+
+  🟢 Opensquad — Setup
+
+? What language do you prefer for outputs? 
+  ❯ English
+    Português (Brasil)
+    Español
+
+  Welcome to OpenSquad!
+
+  What is your name? John Doe
+
+? Choose your IDE environments:
+  ❯ ◉ Antigravity
+    ◯ Claude Code
+    ◯ Codex (OpenAI)
+    ◯ Cursor
+    ◯ VS Code + Copilot
+
+  ✓ Created file: _opensquad/.opensquad-version
+  ✓ Created file: _opensquad/_memory/.gitkeep
+  ✓ Created file: skills/web-scraper/SKILL.md
+  ✓ Created file: skills/content-analyzer/SKILL.md
+  ...
+
+  Installing dependencies...
+  Installing dashboard dependencies...
+  Installing Playwright browsers...
+
+  ✓ OpenSquad setup complete!
+
+  Next steps:
+  1. Add .mcp.json to your IDE settings
+  2. Restart your IDE
+  3. Type /opensquad to get started
+```
+
+## Files Created
+
+<AccordionGroup>
+  <Accordion title="Core directories">
+    - `_opensquad/` - Core framework files (do not modify manually)
+    - `_opensquad/_memory/` - Persistent memory and preferences
+    - `_opensquad/_investigations/` - Sherlock investigation results
+    - `_opensquad/_browser_profile/` - Persistent browser sessions
+  </Accordion>
+
+  <Accordion title="User directories">
+    - `skills/` - Installed skills
+    - `agents/` - Custom and installed agents
+    - `squads/` - Your created squads
+  </Accordion>
+
+  <Accordion title="Configuration files">
+    - `.mcp.json` - MCP server configuration for IDE
+    - `_opensquad/_memory/preferences.md` - User preferences
+    - `README.md` - Project documentation
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+After initialization:
+
+1. **Configure your IDE** - Follow the IDE-specific instructions shown after setup
+2. **Create your first squad** - Run `/opensquad create` in your IDE
+3. **Install additional skills** - Browse and install skills with `npx opensquad install <name>`
+4. **Customize preferences** - Edit `_opensquad/_memory/preferences.md` or `_opensquad/_memory/company.md`
+
+## See Also
+
+- [update](/cli/update) - Update OpenSquad core
+- [install](/cli/install) - Install skills
+- [skills](/cli/skills) - Manage skills

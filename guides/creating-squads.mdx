@@ -1,0 +1,248 @@
+---
+title: 'Creating Squads'
+description: 'Step-by-step guide to creating your first AI agent squad'
+icon: 'wand-magic-sparkles'
+---
+
+A squad is a team of AI agents that collaborate on a task. Each agent has a specific role, and they execute in a pipeline — you only step in at decision checkpoints.
+
+## What You'll Create
+
+When you create a squad, OpenSquad generates:
+
+- **Squad configuration** (`squad.yaml`) — defines agents, pipeline, and skills
+- **Agent definitions** — complete `.agent.md` files for each team member
+- **Pipeline steps** — markdown files with execution instructions
+- **Memory system** — persistent context and learnings
+
+## Creating Your First Squad
+
+<Steps>
+  <Step title="Open the Squad Menu">
+    In your IDE, type the OpenSquad command:
+    
+    ```
+    /opensquad
+    ```
+    
+    Select **"Create a new squad"** from the menu.
+  </Step>
+
+  <Step title="Describe Your Need">
+    Tell the Architect what you want to accomplish in plain language:
+    
+    ```
+    /opensquad create "Squad that writes LinkedIn posts about AI trends"
+    ```
+    
+    <Accordion title="Example squad ideas">
+      - "Squad that generates Instagram carousels from trending news"
+      - "Squad that produces product launch materials: sales pages, emails, and WhatsApp messages"
+      - "Squad that writes tutorials with screenshots for employee training"
+      - "Squad that analyzes YouTube videos and generates viral clips"
+    </Accordion>
+  </Step>
+
+  <Step title="Answer the Architect's Questions">
+    The Architect will ask clarifying questions to design your squad:
+    
+    - **Target audience** — Who will consume the output?
+    - **Platform/format** — Where will content be published?
+    - **Tone of voice** — Formal, casual, technical?
+    - **Required skills** — Web search, image creation, publishing APIs?
+    - **Output format** — Files, posts, reports?
+    
+    <Note>
+      The Architect loads your company context from `_opensquad/_memory/company.md` automatically, so it already knows your brand voice and audience.
+    </Note>
+  </Step>
+
+  <Step title="Provide Reference Profiles (Optional)">
+    If you're creating content for social media, the Architect may ask for reference profiles:
+    
+    ```
+    Please provide URLs of profiles with the style you want to emulate:
+    - Instagram: @example_account
+    - YouTube: youtube.com/@creator
+    - LinkedIn: linkedin.com/in/person
+    ```
+    
+    The **Sherlock** investigator analyzes these profiles to extract:
+    - Content patterns and structure
+    - Vocabulary and tone
+    - Visual style and formatting
+    - Engagement techniques
+    
+    <Warning>
+      The first time accessing a social platform, you'll log in manually once. OpenSquad saves your session in `_opensquad/_browser_profile/` for future runs.
+    </Warning>
+  </Step>
+
+  <Step title="Review the Squad Design">
+    The Architect presents the proposed squad structure:
+    
+    ```yaml
+    Agents:
+    🔍 Researcher — Gathers trends and data
+    💡 Strategist — Defines content angles
+    ✍️ Writer — Produces final content
+    ✅ Reviewer — Ensures quality
+    ```
+    
+    You can:
+    - **Approve** — Create the squad as designed
+    - **Request changes** — Modify agents, pipeline, or skills
+    - **Cancel** — Start over with a different description
+  </Step>
+
+  <Step title="Squad is Created">
+    The Architect generates all files in `squads/{squad-name}/`:
+    
+    ```
+    squads/linkedin-ai-posts/
+    ├── squad.yaml              # Squad configuration
+    ├── squad-party.csv         # Agent roster
+    ├── agents/                 # Agent definitions
+    │   ├── researcher.agent.md
+    │   ├── strategist.agent.md
+    │   ├── writer.agent.md
+    │   └── reviewer.agent.md
+    ├── pipeline/
+    │   ├── pipeline.yaml       # Step sequence
+    │   └── steps/              # Step instructions
+    ├── _memory/
+    │   └── memories.md         # Squad learnings
+    └── output/                 # Generated content
+    ```
+    
+    Your squad is ready to run!
+  </Step>
+</Steps>
+
+## Understanding Squad Components
+
+### Squad Configuration (`squad.yaml`)
+
+Defines the squad's metadata, agents, and dependencies:
+
+```yaml
+name: "LinkedIn AI Content Factory"
+code: "linkedin-ai-posts"
+description: "Generates LinkedIn posts about AI trends"
+icon: "💼"
+
+company: "_opensquad/_memory/company.md"
+preferences: "_opensquad/_memory/preferences.md"
+memory: "_memory/memories.md"
+
+target_audience: "Tech professionals and AI enthusiasts"
+platform: "LinkedIn"
+format: "linkedin-post"
+
+skills:
+  - web_search
+  - web_fetch
+
+agents:
+  - id: researcher
+    name: "Rachel Research"
+    icon: "🔍"
+  - id: writer
+    name: "Will Writer"
+    icon: "✍️"
+
+pipeline:
+  entry: pipeline/pipeline.yaml
+```
+
+### Agent Definitions (`.agent.md`)
+
+Each agent has a complete definition with:
+
+- **YAML frontmatter** — Role, skills, model tier
+- **Operational framework** — Step-by-step process
+- **Output examples** — Quality reference
+- **Anti-patterns** — What to avoid
+- **Voice guidance** — Vocabulary and tone rules
+
+### Pipeline Steps
+
+Each step is a markdown file in `pipeline/steps/` with:
+
+```yaml
+---
+agent: researcher
+execution: subagent
+model_tier: fast
+inputFile: pipeline/input/topic.md
+outputFile: output/research-brief.md
+---
+
+# Research Brief
+
+Research the topic and provide key insights...
+```
+
+## Skills and Integrations
+
+Squads can use built-in and custom skills:
+
+### Native Skills
+
+- `web_search` — Search the web for information
+- `web_fetch` — Retrieve content from URLs
+
+### Installable Skills
+
+- `image-creator` — Generate images with DALL-E or Midjourney
+- `instagram-publisher` — Publish to Instagram via API
+- `google-sheets` — Read/write Google Sheets data
+
+See [Managing Skills](/guides/managing-skills) for installation instructions.
+
+## Performance Modes
+
+Optimize your squad for speed or quality:
+
+### High Performance Mode
+
+```yaml
+performance_mode: "alta-performance"
+```
+
+- Uses fast models for research and analysis steps
+- Reserves powerful models for creative work
+- Reduces execution time by 40-60%
+
+### Balanced Mode (Default)
+
+Uses powerful models for all steps — best for complex tasks requiring deep reasoning.
+
+## Checkpoints
+
+Checkpoints pause execution for your input:
+
+```yaml
+---
+type: checkpoint
+question: "Choose the content angle:"
+options:
+  - "Breaking news analysis"
+  - "Industry trend prediction"
+  - "How-to guide"
+outputFile: pipeline/data/selected-angle.yaml
+---
+```
+
+The squad waits for your decision before continuing.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Running Squads" icon="play" href="/guides/running-squads">
+    Learn how to execute and manage your squads
+  </Card>
+  <Card title="Virtual Office" icon="building" href="/guides/virtual-office">
+    Visualize your agents working in real-time
+  </Card>
+</CardGroup>

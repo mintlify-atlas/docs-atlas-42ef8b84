@@ -1,0 +1,682 @@
+---
+title: Skill API Reference
+description: Complete API documentation for OpenSquad skill structure
+---
+
+# Skill API Reference
+
+Complete reference for the `SKILL.md` file format and skill structure.
+
+## File Structure
+
+```
+skill-name/
+├── SKILL.md              # Required: Main skill definition
+├── scripts/              # Optional: Executable code
+│   ├── script1.js
+│   └── script2.py
+├── references/           # Optional: Documentation loaded as needed
+│   ├── guide.md
+│   └── examples.md
+└── assets/              # Optional: Templates, icons, fonts
+    └── template.html
+```
+
+## SKILL.md Format
+
+Every skill consists of:
+1. **YAML frontmatter** — metadata and configuration
+2. **Markdown body** — instructions for agents
+
+```markdown
+---
+name: skill-name
+description: What the skill does
+type: mcp | script | hybrid | prompt
+version: "1.0.0"
+# ... type-specific fields
+---
+
+# Skill Name
+
+## When to use
+...
+
+## Instructions
+...
+
+## Available operations
+...
+```
+
+## Common Frontmatter Fields
+
+<ParamField path="name" type="string" required>
+  Skill identifier (lowercase, hyphenated).
+  
+  **Example**: `"instagram-publisher"`
+</ParamField>
+
+<ParamField path="description" type="string" required>
+  What the skill does and when to use it. Can use YAML folded scalar (`>`) for multi-line.
+  
+  **Example**:
+  ```yaml
+  description: >
+    Publishes Instagram carousel posts from local images.
+    Uploads images to imgbb, creates media containers via Graph API,
+    and publishes the carousel. Supports 2-10 images per post.
+  ```
+</ParamField>
+
+<ParamField path="type" type="enum" required>
+  Skill type: `mcp`, `script`, `hybrid`, or `prompt`.
+</ParamField>
+
+<ParamField path="version" type="string" required>
+  Semantic version string.
+  
+  **Example**: `"1.0.0"`
+</ParamField>
+
+<ParamField path="categories" type="array">
+  Classification tags for skill discovery.
+  
+  **Example**: `["social-media", "publishing", "instagram"]`
+</ParamField>
+
+<ParamField path="env" type="array">
+  Required environment variable names.
+  
+  **Example**:
+  ```yaml
+  env:
+    - INSTAGRAM_ACCESS_TOKEN
+    - INSTAGRAM_USER_ID
+  ```
+</ParamField>
+
+<ParamField path="description_{locale}" type="string">
+  Localized descriptions for specific languages.
+  
+  **Supported locales**: `pt-BR`, `es`
+  
+  **Example**:
+  ```yaml
+  description_pt-BR: >
+    Publica carrosséis do Instagram a partir de imagens locais.
+  description_es: >
+    Publica carruseles de Instagram a partir de imágenes locales.
+  ```
+</ParamField>
+
+## MCP Skills
+
+MCP skills connect to external APIs via Model Context Protocol servers.
+
+### Additional Fields
+
+<ParamField path="mcp.server_name" type="string" required>
+  Key used in MCP config (`.mcp.json`).
+  
+  **Example**: `"apify"`
+</ParamField>
+
+<ParamField path="mcp.command" type="string" required="for stdio">
+  Command to run the MCP server.
+  
+  **Example**: `"npx"`
+</ParamField>
+
+<ParamField path="mcp.args" type="array" required="for stdio">
+  Command arguments.
+  
+  **Example**: `["-y", "@apify/actors-mcp-server@latest"]`
+</ParamField>
+
+<ParamField path="mcp.transport" type="enum" required>
+  Transport protocol: `stdio` or `http`.
+</ParamField>
+
+<ParamField path="mcp.url" type="string" required="for http">
+  Server URL for HTTP transport.
+  
+  **Example**: `"http://localhost:3000"`
+</ParamField>
+
+<ParamField path="mcp.headers" type="object">
+  Authentication headers (key-value pairs).
+  
+  **Example**:
+  ```yaml
+  headers:
+    Authorization: "Bearer ${API_TOKEN}"
+  ```
+</ParamField>
+
+### Example: MCP Skill
+
+<CodeGroup>
+```yaml Stdio Transport
+---
+name: apify
+description: >
+  Web scraping and automation platform. Extract data from any website,
+  run pre-built scrapers (Actors), and automate web workflows.
+type: mcp
+version: "1.0.0"
+mcp:
+  server_name: apify
+  command: npx
+  args: ["-y", "@apify/actors-mcp-server@latest"]
+  transport: stdio
+env:
+  - APIFY_TOKEN
+categories: [scraping, data, automation]
+---
+
+# Apify Web Scraper
+
+## When to use
+
+Use Apify when you need to extract data from websites...
+```
+
+```yaml HTTP Transport
+---
+name: custom-api
+description: Custom API integration via HTTP
+type: mcp
+version: "1.0.0"
+mcp:
+  server_name: custom
+  transport: http
+  url: "http://localhost:3000"
+  headers:
+    Authorization: "Bearer ${API_KEY}"
+env:
+  - API_KEY
+categories: [api, integration]
+---
+
+# Custom API Skill
+
+## When to use
+
+Use this skill when...
+```
+</CodeGroup>
+
+## Script Skills
+
+Script skills run custom code via a specific runtime.
+
+### Additional Fields
+
+<ParamField path="script.path" type="string" required>
+  Script path relative to skill directory.
+  
+  **Example**: `"scripts/publish.js"`
+</ParamField>
+
+<ParamField path="script.runtime" type="enum" required>
+  Runtime environment: `node`, `python`, or `bash`.
+</ParamField>
+
+<ParamField path="script.dependencies" type="array">
+  Package list to install before running.
+  
+  **Example** (Python):
+  ```yaml
+  dependencies:
+    - pandas
+    - matplotlib
+  ```
+  
+  **Example** (Node.js):
+  ```yaml
+  dependencies:
+    - axios
+    - sharp
+  ```
+</ParamField>
+
+<ParamField path="script.invoke" type="string" required>
+  Full invocation command template. Use placeholders for dynamic values.
+  
+  **Placeholders**:
+  - `{skill_path}`: Absolute path to skill directory
+  - Any custom parameters defined in instructions
+  
+  **Example**:
+  ```yaml
+  invoke: 'node --env-file=.env {skill_path}/scripts/publish.js --images "{images}" --caption "{caption}"'
+  ```
+</ParamField>
+
+### Example: Script Skill
+
+<CodeGroup>
+```yaml Node.js Script
+---
+name: instagram-publisher
+description: >
+  Publishes Instagram carousel posts from local images.
+  Uploads images to imgbb, creates media containers via Graph API,
+  and publishes the carousel. Supports 2-10 images per post.
+type: script
+version: "1.0.0"
+script:
+  path: scripts/publish.js
+  runtime: node
+  invoke: 'node --env-file=.env {skill_path}/scripts/publish.js --images "{images}" --caption "{caption}"'
+env:
+  - INSTAGRAM_ACCESS_TOKEN
+  - INSTAGRAM_USER_ID
+  - IMGBB_API_KEY
+categories: [social-media, publishing, instagram]
+---
+
+# Instagram Publisher
+
+## When to use
+
+Use when you need to publish carousel posts...
+```
+
+```yaml Python Script
+---
+name: csv-analyzer
+description: >
+  Analyze CSV files and generate summary reports.
+  Use when agents need data analysis from tabular data.
+type: script
+version: "1.0.0"
+script:
+  path: scripts/analyze.py
+  runtime: python
+  dependencies:
+    - pandas
+    - matplotlib
+  invoke: 'python {skill_path}/scripts/analyze.py --input "{input_file}" --output "{output_dir}"'
+categories: [data, analytics]
+---
+
+# CSV Analyzer
+
+## When to use
+
+Use when agents need to analyze CSV data...
+```
+
+```yaml Bash Script
+---
+name: file-archiver
+description: Archive and compress files for distribution
+type: script
+version: "1.0.0"
+script:
+  path: scripts/archive.sh
+  runtime: bash
+  invoke: 'bash {skill_path}/scripts/archive.sh "{source_dir}" "{output_file}"'
+categories: [utilities, files]
+---
+
+# File Archiver
+
+## When to use
+
+Use when agents need to compress files...
+```
+</CodeGroup>
+
+## Hybrid Skills
+
+Hybrid skills combine both MCP and script components.
+
+### Fields
+
+Include both `mcp:` and `script:` sections as defined above.
+
+### Example: Hybrid Skill
+
+```yaml
+---
+name: image-fetcher
+description: >
+  Acquires visual assets from multiple sources: web image search,
+  live website screenshots via Playwright, and user-provided files.
+type: hybrid
+version: "1.0.0"
+mcp:
+  server_name: playwright
+  command: npx
+  args: ["-y", "@playwright/mcp-server"]
+  transport: stdio
+script:
+  path: scripts/process.js
+  runtime: node
+  invoke: 'node {skill_path}/scripts/process.js --url "{url}" --output "{output}"'
+categories: [assets, scraping, automation, images]
+---
+
+# Image Fetcher
+
+## When to use
+
+Use when you need to acquire visual assets...
+
+## Instructions
+
+### Using Playwright (MCP)
+1. Navigate to URL with `browser_navigate`
+2. Set viewport with `browser_resize`
+3. Capture with `browser_take_screenshot`
+
+### Using Script
+1. Run the processing script to optimize images
+2. Save to output directory
+```
+
+## Prompt Skills
+
+Prompt skills are pure behavioral instructions with no external integration.
+
+### Fields
+
+Only the [common frontmatter fields](#common-frontmatter-fields) are required. No additional fields.
+
+### Example: Prompt Skill
+
+```yaml
+---
+name: professional-tone
+description: >
+  Write content in a professional corporate tone.
+  Use when agents produce business communications.
+type: prompt
+version: "1.0.0"
+categories: [writing, tone]
+---
+
+# Professional Tone
+
+## When to use
+
+Apply this skill for client-facing content, business reports,
+proposals, and executive communications.
+
+## Instructions
+
+When writing in professional tone:
+
+1. Use formal but accessible language — avoid jargon unless expected
+2. Lead with conclusion or recommendation, then support with evidence
+3. Keep sentences concise (15-20 words average)
+4. Use active voice by default; passive only when actor is unknown
+5. Structure with clear headings and bullets for scannability
+
+## Examples
+
+**Input**: "Hey, the project is running behind. We messed up."
+
+**Output**: "I'm writing to update you on the project timeline. Due to
+unforeseen complexity in the integration phase, we are currently tracking
+two weeks behind schedule. I've prepared a revised timeline and mitigation
+plan for your review."
+
+## Avoid
+
+- Casual language ("gonna", "kinda", "hey")
+- Hedging without substance ("I think maybe we could possibly...")
+- Exclamation marks in formal contexts
+- Emojis in client-facing content
+```
+
+## Markdown Body
+
+The markdown body provides instructions for agents using the skill.
+
+### Recommended Sections
+
+<ParamField path="When to use" type="section">
+  Describes when agents should activate this skill.
+  
+  **Example**:
+  ```markdown
+  ## When to use
+  
+  Use the Instagram Publisher when you need to publish carousel posts
+  directly to an Instagram Business account. This skill handles the full
+  workflow: uploading images, creating media containers, and publishing.
+  ```
+</ParamField>
+
+<ParamField path="Instructions" type="section">
+  Step-by-step usage guide for agents.
+  
+  **Example**:
+  ```markdown
+  ## Instructions
+  
+  ### Workflow
+  
+  1. List JPEG files in `output/images/` sorted by name
+  2. Present the list to the user to confirm order
+  3. Extract caption from content draft (max 2200 chars)
+  4. Run the publish script with images and caption
+  5. On success: save post URL to output file
+  6. On failure: display error and ask user how to proceed
+  
+  ### Constraints
+  
+  - Images: JPEG only, 2-10 per carousel
+  - Caption: max 2200 characters
+  - Rate limit: 25 posts per 24 hours
+  ```
+</ParamField>
+
+<ParamField path="Available operations" type="section">
+  What the skill can do (especially for MCP/script types).
+  
+  **Example**:
+  ```markdown
+  ## Available operations
+  
+  - **Publish Carousel** -- Upload images and publish carousel post
+  - **Dry Run** -- Test flow without actually posting (`--dry-run` flag)
+  - **Image Upload** -- Upload local images to imgbb for hosting
+  - **Status Check** -- Monitor media container processing status
+  ```
+</ParamField>
+
+<ParamField path="Examples" type="section">
+  Input/output examples to guide agent behavior.
+  
+  **Example**:
+  ```markdown
+  ## Examples
+  
+  ### Example 1: Publishing a 3-image carousel
+  
+  **Input**:
+  - Images: `slide1.jpg`, `slide2.jpg`, `slide3.jpg`
+  - Caption: "New product launch! 🚀 Swipe to learn more."
+  
+  **Command**:
+  ```bash
+  node scripts/publish.js --images "slide1.jpg,slide2.jpg,slide3.jpg" \
+    --caption "New product launch! 🚀 Swipe to learn more."
+  ```
+  
+  **Output**:
+  ```json
+  {
+    "success": true,
+    "post_id": "123456789",
+    "permalink": "https://www.instagram.com/p/ABC123/"
+  }
+  ```
+  ```
+</ParamField>
+
+<ParamField path="Error handling" type="section">
+  What to do when things go wrong.
+  
+  **Example**:
+  ```markdown
+  ## Error handling
+  
+  ### Common errors
+  
+  **Rate limit exceeded**
+  - Message: "Rate limit reached"
+  - Solution: Wait 24 hours or reduce posting frequency
+  
+  **Invalid image format**
+  - Message: "Image must be JPEG"
+  - Solution: Convert PNG/WEBP images to JPEG before uploading
+  
+  **Token expired**
+  - Message: "Invalid access token"
+  - Solution: Regenerate Instagram access token (valid 60 days)
+  ```
+</ParamField>
+
+## Progressive Disclosure
+
+Skills use a three-level loading system to optimize context usage:
+
+<Steps>
+  <Step title="Metadata (always loaded)">
+    The `name` and `description` fields are always in context.
+    
+    **Target**: ~100 words
+  </Step>
+  
+  <Step title="SKILL.md body (loaded when active)">
+    Full markdown body is loaded whenever the skill is active.
+    
+    **Target**: under 500 lines (can be longer if needed)
+  </Step>
+  
+  <Step title="Bundled resources (loaded as needed)">
+    Files in `references/`, `scripts/`, `assets/` are loaded on demand.
+    
+    **Size**: Unlimited — scripts execute without loading into context
+  </Step>
+</Steps>
+
+<Note>
+If SKILL.md approaches 500 lines, move detailed content to `references/` and add clear pointers:
+
+```markdown
+## Platform-Specific Instructions
+
+For AWS deployment, read `references/aws.md`
+For GCP deployment, read `references/gcp.md`
+For Azure deployment, read `references/azure.md`
+```
+</Note>
+
+## Installation & Discovery
+
+### Installing a Skill
+
+```bash
+npx opensquad install <skill-name>
+```
+
+This copies the skill from the bundled registry to your project's `skills/` directory.
+
+### Listing Available Skills
+
+```bash
+npx opensquad skills list
+```
+
+### Skill Metadata Extraction
+
+OpenSquad parses YAML frontmatter to extract skill metadata:
+
+```javascript
+// From src/skills.js
+export async function getSkillMeta(id) {
+  const raw = await readFile(join(BUNDLED_SKILLS_DIR, id, 'SKILL.md'), 'utf-8');
+  const fmMatch = raw.match(/^---\n([\s\S]*?)\n---/);
+  
+  const name = fm.match(/^name:\s*(.+)$/m)?.[1]?.trim();
+  const type = fm.match(/^type:\s*(.+)$/m)?.[1]?.trim();
+  
+  // Extract description (supports YAML folded scalar '>')
+  // Extract env variables
+  // Extract localized descriptions
+  
+  return { name, description, type, env };
+}
+```
+
+## Validation
+
+### Required Fields by Type
+
+| Type | Required Fields |
+|------|----------------|
+| All types | `name`, `description`, `type`, `version` |
+| `mcp` | `mcp.server_name`, `mcp.transport`, `mcp.command` + `mcp.args` (stdio) OR `mcp.url` (http) |
+| `script` | `script.path`, `script.runtime`, `script.invoke` |
+| `hybrid` | All `mcp` fields + all `script` fields |
+| `prompt` | Only common fields |
+
+### Skill ID Format
+
+Skill IDs must match: `/^[a-z0-9][a-z0-9-]*$/`
+
+✅ Valid: `instagram-publisher`, `apify`, `csv-analyzer`
+
+❌ Invalid: `Instagram-Publisher`, `_apify`, `csv_analyzer`
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Clear Descriptions" icon="align-left">
+    Description should explain **what** the skill does AND **when** to use it.
+    
+    ✅ "Publishes Instagram carousels. Use when agents need to post 2-10 images with caption."
+    
+    ❌ "Instagram integration"
+  </Card>
+  
+  <Card title="Semantic Versioning" icon="code-branch">
+    Follow semver: `MAJOR.MINOR.PATCH`
+    
+    - **PATCH**: Bug fixes, typo corrections
+    - **MINOR**: New features, additional operations
+    - **MAJOR**: Breaking changes, API restructure
+  </Card>
+  
+  <Card title="Environment Variables" icon="key">
+    List ALL required env vars in the `env:` array.
+    
+    Document how to obtain them in the markdown body.
+  </Card>
+  
+  <Card title="Localization" icon="globe">
+    Provide localized descriptions for global audiences:
+    
+    - `description_pt-BR` for Brazilian Portuguese
+    - `description_es` for Spanish
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Creating Skills" icon="plus" href="/development/creating-skills">
+    Step-by-step guide to building your first skill
+  </Card>
+  
+  <Card title="Agent API Reference" icon="robot" href="/development/agent-api">
+    Learn how agents use skills in their workflows
+  </Card>
+</CardGroup>

@@ -1,0 +1,477 @@
+---
+title: Agents
+description: Understand agents, their roles, specialized agents, and the agent architecture in OpenSquad
+---
+
+## What is an Agent?
+
+An **agent** is a specialized AI persona with a specific role, expertise, and operational framework. Agents are the workers in a squad—each one responsible for a particular task or domain.
+
+Unlike generic AI assistants, OpenSquad agents are deeply specialized. A researcher agent knows how to find and validate sources. A copywriter agent understands hooks, structure, and engagement patterns. A reviewer agent has quality criteria and scoring rubrics.
+
+## Agent Architecture
+
+Every agent in OpenSquad is defined by a comprehensive `.agent.md` file with YAML frontmatter and detailed markdown sections.
+
+### Agent File Structure
+
+```yaml
+---
+id: "squads/content-factory/agents/researcher"
+name: "Rita Research"
+title: "Content Research Specialist"
+icon: "🔍"
+squad: "content-factory"
+execution: subagent
+skills:
+  - web_search
+  - web_fetch
+  - apify
+tasks:
+  - tasks/find-sources.md
+  - tasks/validate-data.md
+  - tasks/rank-findings.md
+---
+
+# Rita Research
+
+## Persona
+
+### Role
+[Detailed role description — domain of expertise, responsibilities, what they produce]
+
+### Identity
+[Character description — how they think, their background, problem-solving approach]
+
+### Communication Style
+[How they communicate — tone, formatting, level of detail, feedback handling]
+
+## Principles
+
+1. [Principle 1 — specific and actionable]
+2. [Principle 2]
+...
+
+## Operational Framework
+
+### Process
+1. [Concrete step with input/output]
+2. [Step with decision points]
+...
+
+### Decision Criteria
+- When to [choose A] vs [choose B]: [specific criteria]
+...
+
+## Voice Guidance
+
+### Vocabulary — Always Use
+- [term]: [why this term is preferred]
+...
+
+### Vocabulary — Never Use
+- [term]: [why this is problematic]
+...
+
+## Output Examples
+
+### Example 1: [Scenario]
+[COMPLETE realistic example — 15+ lines]
+
+## Anti-Patterns
+
+### Never Do
+1. [Mistake]: [Why it's harmful]
+...
+
+### Always Do
+1. [Practice]: [Why it matters]
+...
+
+## Quality Criteria
+
+- [ ] [Criterion 1 — measurable]
+- [ ] [Criterion 2 — measurable]
+...
+
+## Integration
+
+- **Reads from**: [input files]
+- **Writes to**: [output files]
+- **Triggers**: [pipeline step reference]
+- **Depends on**: [other agents or data]
+```
+
+## Agent Types
+
+### Execution Modes
+
+Agents run in one of two execution modes:
+
+#### Inline Execution
+
+```yaml
+execution: inline
+```
+
+- Runs in the main conversation
+- User sees the agent's work in real-time
+- Agent can interact with the user directly
+- **Best for**: Creative work, writing, design, review
+- **Example**: Copywriter creating content, reviewer providing feedback
+
+#### Subagent Execution
+
+```yaml
+execution: subagent
+```
+
+- Runs in the background via the Task tool
+- Work happens silently, results appear when complete
+- Cannot interact with user (needs checkpoints before/after for input)
+- **Best for**: Research, data gathering, analysis, investigation
+- **Example**: Researcher collecting sources, analyst processing data
+
+<Note>
+Subagent steps support `model_tier` configuration: `fast` for data extraction, `powerful` (default) for creative work.
+</Note>
+
+### Model Tiers for Subagents
+
+```yaml
+execution: subagent
+model_tier: fast  # or "powerful"
+```
+
+- **fast**: Lightest model available (Haiku, Gemini Flash, etc.)
+  - Use for: data extraction, Sherlock investigations, structured parsing
+- **powerful**: Default model (no override needed)
+  - Use for: writing, strategy, review, creative tasks
+
+## Specialized Agents
+
+OpenSquad includes several specialized agent types:
+
+### The Architect
+
+```yaml
+id: "_opensquad/core/architect"
+name: "Arquiteto"
+icon: "🧠"
+```
+
+**Role**: Squad creation and modification
+
+**Responsibilities**:
+- Conducts discovery interviews with users
+- Researches domain knowledge
+- Designs agent teams and pipelines
+- Generates all squad files atomically
+- Dispatches Sherlock investigators for content analysis
+
+**Access**: `/opensquad create`, `/opensquad edit`
+
+**Principles**:
+- YAGNI — never create unnecessary agents
+- Each agent has exactly one clear responsibility
+- Mandatory research phase before design
+- Every squad must have a reviewer agent
+- Content squads require tone-of-voice guidance
+
+### The Sherlock Investigator
+
+**Role**: Content pattern extraction from reference profiles
+
+**Responsibilities**:
+- Navigate to Instagram, YouTube, Twitter/X, LinkedIn profiles using Playwright
+- Extract raw content (captions, transcriptions, text)
+- Analyze patterns (hooks, structure, engagement drivers)
+- Generate consolidated analysis across multiple profiles
+
+**When Used**: During squad creation Phase 1.5 when user provides reference URLs
+
+**Output Files**:
+- `raw-content.md` — Extracted content with metrics
+- `pattern-analysis.md` — Structural and language patterns
+- `consolidated-analysis.md` — Cross-profile synthesis
+
+**Investigation Modes** (Instagram):
+- `single_post`: Analyze one specific post
+- `profile_1`: Extract 1 most recent post
+- `profile_5_10`: Scan 5-10 posts for patterns
+
+<Tip>
+Sherlock investigations run as parallel subagents with the `fast` model tier for efficiency.
+</Tip>
+
+### The Pipeline Runner
+
+**Role**: Squad execution orchestration
+
+**Responsibilities**:
+- Load squad configuration and agent definitions
+- Execute pipeline steps in sequence
+- Handle agent handoffs and checkpoints
+- Enforce veto conditions and quality gates
+- Version and timestamp all outputs
+- Maintain execution state and dashboard updates
+
+**Access**: Automatically invoked by `/opensquad run {name}`
+
+### Common Squad Agents
+
+Typical agents found in squads:
+
+#### Researcher Agent
+
+- **Icon**: 🔍
+- **Execution**: subagent
+- **Tasks**: Find sources → Validate data → Rank findings
+- **Skills**: web_search, web_fetch, apify (optional)
+- **Output**: Research brief with sources, data, and insights
+
+#### Creator/Writer Agent
+
+- **Icon**: ✍️
+- **Execution**: inline (for creative work) or subagent (for structured content)
+- **Tasks**: Generate angles → Create content → Optimize copy
+- **Skills**: Native skills, plus format-specific skills
+- **Output**: Complete content in target format
+
+#### Reviewer Agent
+
+- **Icon**: ✅
+- **Execution**: inline (to show feedback to user)
+- **Tasks** (Alta Performance): Score content → Generate feedback
+- **Tasks** (Econômico): Combined review
+- **Output**: Approval decision with feedback
+
+#### Designer Agent
+
+- **Icon**: 🎨
+- **Execution**: subagent
+- **Skills**: image-creator, canva, image-fetcher
+- **Output**: Visual assets (images, graphics, designs)
+
+#### Publisher Agent
+
+- **Icon**: 📤
+- **Execution**: subagent
+- **Skills**: instagram-publisher, blotato
+- **Output**: Published content with confirmation
+
+## Task-Based Agents
+
+Agents can be **task-based**, where work is broken into discrete tasks:
+
+```yaml
+tasks:
+  - tasks/find-sources.md
+  - tasks/validate-data.md
+  - tasks/rank-findings.md
+```
+
+### Task File Format
+
+```yaml
+---
+task: "Find Sources"
+order: 1
+input: |
+  - research_topic: The topic to research
+  - time_range: How far back to search
+output: |
+  - sources: List of 10-15 relevant sources
+  - raw_data: Extracted key points from each source
+---
+
+# Find Sources
+
+Search the web for authoritative sources on the given topic.
+
+## Process
+
+1. Identify 3-5 search queries that cover different angles
+2. For each query, evaluate the top 10 results
+3. Select sources with: .edu/.gov domains, recent dates, cited authors
+4. Extract title, URL, publication date, key points from each
+5. Rank by relevance and authority
+
+## Output Format
+
+```yaml
+sources:
+  - title: "..."
+    url: "..."
+    date: "2026-01-15"
+    authority: high
+    key_points:
+      - "..."
+      - "..."
+```
+
+## Output Example
+
+[Complete realistic example — 20+ lines]
+
+## Quality Criteria
+
+- [ ] At least 10 sources found
+- [ ] Mix of academic, industry, and news sources
+- [ ] All sources published within specified time range
+
+## Veto Conditions
+
+1. Fewer than 8 sources found
+2. Sources lack publication dates or authors
+```
+
+### Task Execution
+
+When an agent has tasks:
+
+1. Tasks execute **in sequence** (piped output)
+2. First task receives the step's input
+3. Each subsequent task receives the previous task's output
+4. Final task's output becomes the step's output
+5. Veto conditions are checked after each task
+
+## Agent Naming Convention
+
+All agents (except the Architect) use **alliterative two-word names**:
+
+- **Format**: "FirstName LastName" (same initial letter)
+- **First name**: Common human name in user's language
+- **Last name**: Playful reference to the agent's specialty
+- **Uniqueness**: Each agent uses a different initial letter
+
+**Examples**:
+
+**Português**:
+- Researcher: Pedro Pesquisa, Rita Referência
+- Copywriter: Carlos Carrossel, Guilherme Gancho
+- Reviewer: Vera Veredito, Renata Revisão
+
+**English**:
+- Researcher: Rita Research, Sam Sources
+- Copywriter: Clara Copy, Harry Hook
+- Reviewer: Roger Review, Victor Verdict
+
+**Español**:
+- Researcher: Rodrigo Referencia, Paula Pesquisa
+- Copywriter: Carmen Copy, Gonzalo Gancho
+
+<Note>
+The names are memorable and add personality to the squad, making agent roles immediately clear.
+</Note>
+
+## Agent Context Composition
+
+When executing, agents receive context in this order:
+
+```plaintext
+1. Agent Definition (.agent.md)
+   ↓
+2. Platform Best Practices (if format: specified)
+   ↓
+3. Skill Instructions (for each declared skill)
+```
+
+### Format Injection
+
+```yaml
+---
+format: instagram-feed
+---
+```
+
+The Pipeline Runner automatically injects:
+
+```markdown
+--- FORMAT: Instagram Feed ---
+
+[Content from _opensquad/core/best-practices/instagram-feed.md]
+```
+
+### Skill Injection
+
+```yaml
+---
+skills:
+  - apify
+  - image-creator
+---
+```
+
+The Skills Engine injects:
+
+```markdown
+--- SKILL INSTRUCTIONS ---
+
+## Apify
+[Content from skills/apify/SKILL.md]
+
+## Image Creator
+[Content from skills/image-creator/SKILL.md]
+```
+
+## Agent Development Best Practices
+
+### From the Architect's Principles
+
+1. **YAGNI**: Don't create agents that aren't strictly necessary
+2. **Single Responsibility**: Each agent has exactly one clear purpose
+3. **Deep Definitions**: Every agent includes Persona, Principles, Operational Framework, Voice Guidance, Examples, Anti-Patterns, Quality Criteria
+4. **Research-Backed**: Agent expertise comes from real domain research, not generic prompts
+5. **Quality Gates**: Agents validate their own work against quality criteria before handoff
+
+### Agent Section Requirements
+
+**Persona** (3-5 sentences):
+- Role: What they do, domain, responsibilities
+- Identity: How they think, background, motivation
+- Communication Style: Tone, formatting, detail level
+
+**Principles** (minimum 6):
+- Domain-specific, actionable
+- Derived from research findings
+
+**Operational Framework** (minimum 5 steps):
+- Concrete actions with input/output
+- Decision criteria for choices
+
+**Voice Guidance**:
+- 5+ terms to always use (professional domain language)
+- 3+ terms to never use (amateur indicators)
+- 2+ tone rules
+
+**Output Examples** (1-2 complete examples):
+- 15+ lines each
+- Realistic content, not templates
+- Shows expected quality level
+
+**Anti-Patterns**:
+- 4+ "Never Do" items with explanations
+- 3+ "Always Do" items
+- Sourced from research on common mistakes
+
+**Quality Criteria** (minimum 4):
+- Specific and measurable
+- Checkable conditions
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Squads" icon="people-group" href="/concepts/squads">
+    Learn about squad structure and organization
+  </Card>
+  <Card title="Pipelines" icon="diagram-project" href="/concepts/pipelines">
+    See how agents coordinate in pipelines
+  </Card>
+  <Card title="Skills" icon="puzzle-piece" href="/concepts/skills">
+    Understand how agents use skills
+  </Card>
+  <Card title="Checkpoints" icon="circle-pause" href="/concepts/checkpoints">
+    Learn about user approval gates
+  </Card>
+</CardGroup>
