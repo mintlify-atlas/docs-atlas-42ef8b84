@@ -1,0 +1,91 @@
+{
+  "projectType": "framework",
+  "projectName": "OpenSquad",
+  "projectDescription": "Multi-agent orchestration framework that creates AI squads working together from your IDE",
+  "theme": "aspen",
+  "primaryColor": "#848c8e",
+  "lightColor": "#cfd0d2",
+  "darkColor": "#11161e",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/squads",
+              "concepts/agents",
+              "concepts/pipelines",
+              "concepts/checkpoints",
+              "concepts/skills"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/creating-squads",
+              "guides/running-squads",
+              "guides/virtual-office",
+              "guides/managing-skills",
+              "guides/ide-setup"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/creating-skills",
+              "development/creating-agents",
+              "development/skill-api",
+              "development/agent-api"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "CLI Reference",
+        "groups": [
+          {
+            "group": "Commands",
+            "pages": [
+              "cli/init",
+              "cli/update",
+              "cli/install",
+              "cli/uninstall",
+              "cli/skills",
+              "cli/agents"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-agent orchestration with specialized roles",
+    "Pipeline-based execution with checkpoints",
+    "Extensible skill system for integrations",
+    "IDE integration for Claude Code, Cursor, VS Code, and more",
+    "Visual office dashboard for monitoring agents",
+    "Agent and skill package management"
+  ],
+  "publicApiSurface": [
+    "npx opensquad init",
+    "npx opensquad update",
+    "npx opensquad install <name>",
+    "npx opensquad uninstall <name>",
+    "npx opensquad skills",
+    "npx opensquad agents install <name>",
+    "npx opensquad agents remove <name>",
+    "/opensquad (IDE command)",
+    "/opensquad create (IDE command)",
+    "/opensquad run <name> (IDE command)"
+  ]
+}
